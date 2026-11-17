@@ -1,0 +1,79 @@
+{
+  "launchDate": "2026-11-17",
+  "days": [
+    [
+      {
+        "id": "float-div-01",
+        "tier": "easy",
+        "code": "print(10 / 2)",
+        "answer": "5.0",
+        "explanation": "/ always returns a float in Python 3, even when it divides evenly. Use // for whole-number division."
+      },
+      {
+        "id": "str-mul-01",
+        "tier": "easy",
+        "code": "print(\"3\" * 2)",
+        "answer": "33",
+        "explanation": "Multiplying a string by an int repeats it. \"3\" * 2 is \"33\", not 6."
+      },
+      {
+        "id": "round-bankers-01",
+        "tier": "medium",
+        "code": "print(round(2.5))",
+        "answer": "2",
+        "explanation": "Python 3 uses banker's rounding: .5 values round to the nearest even integer, so 2.5 becomes 2."
+      },
+      {
+        "id": "list-remove-iter-01",
+        "tier": "hard",
+        "code": "nums = [2, 4, 6, 7]\nfor n in nums:\n    if n % 2 == 0:\n        nums.remove(n)\nprint(nums)",
+        "answer": "[4, 7]",
+        "explanation": "Removing items while iterating skips the next element. After removing 2, the loop lands on 6 (not 4), so 4 survives."
+      },
+      {
+        "id": "mutable-default-01",
+        "tier": "abyss",
+        "code": "def add(x, lst=[]):\n    lst.append(x)\n    return lst\nadd(1)\nprint(add(2))",
+        "answer": "[1, 2]",
+        "explanation": "Default list args are created once at def time and reused. The second call still sees the list from the first."
+      }
+    ],
+    [
+      {
+        "id": "float-div-01",
+        "tier": "easy",
+        "code": "print(10 / 2)",
+        "answer": "5.0",
+        "explanation": "/ always returns a float in Python 3, even when it divides evenly. Use // for whole-number division."
+      },
+      {
+        "id": "str-mul-01",
+        "tier": "easy",
+        "code": "print(\"3\" * 2)",
+        "answer": "33",
+        "explanation": "Multiplying a string by an int repeats it. \"3\" * 2 is \"33\", not 6."
+      },
+      {
+        "id": "float-eq-01",
+        "tier": "medium",
+        "code": "print(0.1 + 0.2 == 0.3)",
+        "answer": "False",
+        "explanation": "0.1 and 0.2 can't be represented exactly in binary floats, so their sum is slightly off 0.3."
+      },
+      {
+        "id": "nested-list-mul-01",
+        "tier": "hard",
+        "code": "grid = [[0] * 2] * 2\ngrid[0][0] = 1\nprint(grid)",
+        "answer": "[[1, 0], [1, 0]]",
+        "explanation": "[[0] * 2] * 2 makes two references to the same inner list, so changing one row changes both."
+      },
+      {
+        "id": "lambda-closure-01",
+        "tier": "abyss",
+        "code": "fs = [lambda: i for i in range(3)]\nprint(fs[0]())",
+        "answer": "2",
+        "explanation": "The lambdas close over the loop variable i, not its value at creation. By call time, i is 2."
+      }
+    ]
+  ]
+}
