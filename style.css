@@ -1,0 +1,118 @@
+/* Step 5 — mobile layout only. Full visual style is step 6. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 100vh;
+  /* Placeholder so the centered column reads on desktop; pond style comes in step 6 */
+  background: #e8e8e8;
+  font-family: system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+#app {
+  width: 100%;
+  max-width: 420px;
+  min-width: 0;
+  min-height: 100vh;
+  padding: 16px;
+  background: #fff;
+}
+
+/* Single-column stack */
+#app h1,
+#app h2,
+#app h3,
+#app p,
+#app label,
+#app pre,
+#app input,
+#app button {
+  max-width: 100%;
+}
+
+#app label {
+  display: block;
+  margin-top: 12px;
+  margin-bottom: 6px;
+}
+
+/* 16px+ stops iPhone input zoom */
+#answer {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+/* Tap targets ≥ 44px */
+#app button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 12px 16px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+#copy-status {
+  display: block;
+  min-height: 1.25em;
+  margin-top: 8px;
+}
+
+/* Code: no sideways scroll (content also capped at 35 chars/line) */
+#snippet,
+#share-preview {
+  width: 100%;
+  max-width: 100%;
+  margin: 12px 0;
+  padding: 12px;
+  overflow-x: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, monospace;
+  font-size: 14px;
+  line-height: 1.45;
+  background: #f4f4f4;
+}
+
+#app code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Comfortable on ~360px phones; desktop stays a 390–420px centered column */
+@media (min-width: 390px) {
+  #app {
+    width: 390px;
+    max-width: 420px;
+    min-height: auto;
+    margin: 24px 0;
+    border: 1px solid #ccc;
+  }
+}
+
+@media (min-width: 421px) {
+  #app {
+    width: 420px;
+  }
+}

@@ -287,10 +287,10 @@
       '<pre id="snippet">' +
       escapeHtml(puzzle.code) +
       "</pre>" +
-      '<label for="answer">Your answer</label><br>' +
-      '<input id="answer" type="text" autocomplete="off" autocapitalize="off" ' +
-      'autocorrect="off" spellcheck="false" autofocus>' +
-      "<br>" +
+      '<label for="answer">Your answer</label>' +
+      '<input id="answer" type="text" inputmode="text" enterkeyhint="done" ' +
+      'autocomplete="off" autocapitalize="off" autocorrect="off" ' +
+      'spellcheck="false" autofocus>' +
       '<button id="submit" type="button">Feed Dbug</button>';
 
     const input = document.getElementById("answer");
@@ -412,7 +412,7 @@
       escapeHtml(share) +
       "</pre>" +
       '<button id="copy" type="button">Copy result</button>' +
-      ' <span id="copy-status"></span>' +
+      '<span id="copy-status"></span>' +
       "<p>Run over. New bugs tomorrow (Dbug #" +
       (dayIndex + 2) +
       ").</p>";
