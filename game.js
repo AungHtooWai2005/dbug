@@ -303,8 +303,26 @@
     );
   }
 
+  function spriteMood() {
+    if (phase === "reveal" && !lastCorrect) return "sad";
+    return "happy";
+  }
+
   function spriteSlot() {
-    return '<div class="sprite-slot" aria-hidden="true"></div>';
+    var opts = { fat: phase === "results" };
+    var inner =
+      typeof DbugSprites !== "undefined"
+        ? DbugSprites.pondScene(spriteMood(), opts)
+        : "";
+    return (
+      '<div class="sprite-slot" aria-hidden="true">' + inner + "</div>"
+    );
+  }
+
+  function playRevealFx() {
+    if (typeof DbugSprites === "undefined") return;
+    if (lastCorrect) DbugSprites.playCorrectFx();
+    else DbugSprites.playWrongFx(app);
   }
 
   function siteUrl() {
@@ -431,6 +449,7 @@
     );
 
     document.getElementById("next").addEventListener("click", nextBug);
+    playRevealFx();
   }
 
   function nextBug() {

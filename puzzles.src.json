@@ -1,0 +1,965 @@
+{
+  "launchDate": "2026-12-01",
+  "days": [
+    [
+      {
+        "id": "float-div",
+        "tier": "easy",
+        "code": "print(10 / 2)",
+        "explanation": "/ always returns a float in Python 3, even when it divides evenly."
+      },
+      {
+        "id": "str-times",
+        "tier": "easy",
+        "code": "print(\"3\" * 2)",
+        "explanation": "\"3\" is text, not a number. Multiplying a string repeats it."
+      },
+      {
+        "id": "bankers",
+        "tier": "medium",
+        "code": "print(round(2.5))",
+        "explanation": "Python rounds halves to the nearest EVEN number (banker's rounding), so 2.5 goes to 2."
+      },
+      {
+        "id": "remove-loop",
+        "tier": "hard",
+        "code": "nums = [2, 4, 6, 7]\nfor n in nums:\n    if n % 2 == 0:\n        nums.remove(n)\nprint(nums)",
+        "explanation": "Removing items while looping shifts everything left, so the loop skips the item right after each removal."
+      },
+      {
+        "id": "mutable-default",
+        "tier": "abyss",
+        "code": "def add(x, lst=[]):\n    lst.append(x)\n    return lst\n\nadd(1)\nprint(add(2))",
+        "explanation": "The default list is created ONCE, when the function is defined, and every call shares it."
+      }
+    ],
+    [
+      {
+        "id": "floor-div",
+        "tier": "easy",
+        "code": "print(7 // 2)",
+        "explanation": "// is floor division: it divides, then drops the decimal part."
+      },
+      {
+        "id": "modulo",
+        "tier": "easy",
+        "code": "print(7 % 3)",
+        "explanation": "% gives the remainder. 7 = 3 × 2 + 1, so the remainder is 1."
+      },
+      {
+        "id": "float-eq",
+        "tier": "medium",
+        "code": "print(0.1 + 0.2 == 0.3)",
+        "explanation": "Floats can't store 0.1 exactly. 0.1 + 0.2 is really 0.30000000000000004."
+      },
+      {
+        "id": "grid",
+        "tier": "hard",
+        "code": "grid = [[0] * 2] * 2\ngrid[0][0] = 1\nprint(grid)",
+        "explanation": "* 2 on the outer list copies the REFERENCE, not the row. Both rows are the same list."
+      },
+      {
+        "id": "late-binding",
+        "tier": "abyss",
+        "code": "fs = [lambda: i for i in range(3)]\nprint(fs[0]())",
+        "explanation": "The lambdas look up i when they're CALLED, and by then i is 2."
+      }
+    ],
+    [
+      {
+        "id": "power",
+        "tier": "easy",
+        "code": "print(2 ** 3)",
+        "explanation": "** means 'to the power of': 2 × 2 × 2 = 8."
+      },
+      {
+        "id": "concat",
+        "tier": "easy",
+        "code": "print(\"hi\" + \"!\")",
+        "explanation": "+ on two strings glues them together."
+      },
+      {
+        "id": "chain",
+        "tier": "medium",
+        "code": "print(3 > 2 > 1)",
+        "explanation": "Python chains comparisons: it means 3 > 2 AND 2 > 1."
+      },
+      {
+        "id": "slice-copy",
+        "tier": "hard",
+        "code": "a = [1, 2, 3]\nb = a[:]\nb[0] = 9\nprint(a)",
+        "explanation": "a[:] makes a real copy, so changing b leaves a alone."
+      },
+      {
+        "id": "finally-return",
+        "tier": "abyss",
+        "code": "def f():\n    try:\n        return 1\n    finally:\n        return 2\nprint(f())",
+        "explanation": "finally always runs, and its return overrides the one in try."
+      }
+    ],
+    [
+      {
+        "id": "len-str",
+        "tier": "easy",
+        "code": "print(len(\"hello\"))",
+        "explanation": "len() counts characters: h-e-l-l-o is 5."
+      },
+      {
+        "id": "index-0",
+        "tier": "easy",
+        "code": "print(\"python\"[0])",
+        "explanation": "Indexes start at 0, so [0] is the first character."
+      },
+      {
+        "id": "bool-str",
+        "tier": "medium",
+        "code": "print(bool(\"False\"))",
+        "explanation": "Any non-empty string is True, even the text \"False\"."
+      },
+      {
+        "id": "shallow",
+        "tier": "hard",
+        "code": "a = [[1], [2]]\nb = a[:]\nb[0].append(9)\nprint(a)",
+        "explanation": "a[:] is a SHALLOW copy. The inner lists are still shared."
+      },
+      {
+        "id": "remove-all",
+        "tier": "abyss",
+        "code": "a = [1, 2, 3]\nfor x in a:\n    a.remove(x)\nprint(a)",
+        "explanation": "After removing 1, the list shifts and the loop jumps past 2, removing 3 instead."
+      }
+    ],
+    [
+      {
+        "id": "index-neg",
+        "tier": "easy",
+        "code": "print(\"python\"[-1])",
+        "explanation": "Negative indexes count from the end. [-1] is the last character."
+      },
+      {
+        "id": "int-parse",
+        "tier": "easy",
+        "code": "print(int(\"42\") + 1)",
+        "explanation": "int(\"42\") turns the text into the number 42, then + 1 is 43."
+      },
+      {
+        "id": "true-int",
+        "tier": "medium",
+        "code": "print(1 + True)",
+        "explanation": "True is basically the number 1, so 1 + True is 2."
+      },
+      {
+        "id": "loop-var",
+        "tier": "hard",
+        "code": "x = [1, 2, 3]\nfor i in x:\n    i *= 2\nprint(x)",
+        "explanation": "i is just a name for each number. Changing i doesn't change the list."
+      },
+      {
+        "id": "nested-mult",
+        "tier": "abyss",
+        "code": "x = [[]] * 3\nx[0].append(1)\nprint(x)",
+        "explanation": "All three items are the SAME empty list, so appending to one shows up in all."
+      }
+    ],
+    [
+      {
+        "id": "str-num",
+        "tier": "easy",
+        "code": "print(str(4) + \"2\")",
+        "explanation": "str(4) is the text \"4\". Text + text joins: \"42\"."
+      },
+      {
+        "id": "precedence",
+        "tier": "easy",
+        "code": "print(10 - 3 * 2)",
+        "explanation": "* happens before -, so it's 10 - 6."
+      },
+      {
+        "id": "floor-neg",
+        "tier": "medium",
+        "code": "print(-7 // 2)",
+        "explanation": "// rounds DOWN (toward negative infinity), so -3.5 becomes -4, not -3."
+      },
+      {
+        "id": "immutable",
+        "tier": "hard",
+        "code": "s = \"abc\"\ns.upper()\nprint(s)",
+        "explanation": "Strings can't change. .upper() returns a NEW string, which gets thrown away here."
+      },
+      {
+        "id": "fromkeys",
+        "tier": "abyss",
+        "code": "d = dict.fromkeys([\"a\", \"b\"], [])\nd[\"a\"].append(1)\nprint(d[\"b\"])",
+        "explanation": "fromkeys gives every key the SAME list object."
+      }
+    ],
+    [
+      {
+        "id": "parens",
+        "tier": "easy",
+        "code": "print((10 - 3) * 2)",
+        "explanation": "Brackets go first: 7 * 2."
+      },
+      {
+        "id": "plus-eq",
+        "tier": "easy",
+        "code": "x = 5\nx += 3\nprint(x)",
+        "explanation": "x += 3 is short for x = x + 3."
+      },
+      {
+        "id": "str-compare",
+        "tier": "medium",
+        "code": "print(\"10\" < \"9\")",
+        "explanation": "Strings compare character by character. \"1\" comes before \"9\"."
+      },
+      {
+        "id": "sort-none",
+        "tier": "hard",
+        "code": "nums = [3, 1, 2]\nnums = nums.sort()\nprint(nums)",
+        "explanation": ".sort() sorts in place and returns None, and that None just replaced your list."
+      },
+      {
+        "id": "tuple-plus-eq",
+        "tier": "abyss",
+        "code": "a = (1, [2])\ntry:\n    a[1] += [3]\nexcept TypeError:\n    pass\nprint(a)",
+        "explanation": "The list gets extended first, THEN assigning it back into the tuple fails. The change stays."
+      }
+    ],
+    [
+      {
+        "id": "len-list",
+        "tier": "easy",
+        "code": "print(len([1, 2, 3]))",
+        "explanation": "len() on a list counts its items."
+      },
+      {
+        "id": "list-idx",
+        "tier": "easy",
+        "code": "print([1, 2, 3][1])",
+        "explanation": "Index 1 is the SECOND item, because counting starts at 0."
+      },
+      {
+        "id": "slice-end",
+        "tier": "medium",
+        "code": "print([1, 2, 3][-1:])",
+        "explanation": "A slice always returns a list, even if it only has one item."
+      },
+      {
+        "id": "key-str",
+        "tier": "hard",
+        "code": "print(sorted([9, 10], key=str))",
+        "explanation": "key=str compares \"9\" and \"10\" as text, and \"1\" comes before \"9\"."
+      },
+      {
+        "id": "class-attr",
+        "tier": "abyss",
+        "code": "class A:\n    items = []\nx, y = A(), A()\nx.items.append(1)\nprint(y.items)",
+        "explanation": "items belongs to the class, so every instance shares one list."
+      }
+    ],
+    [
+      {
+        "id": "upper",
+        "tier": "easy",
+        "code": "print(\"abc\".upper())",
+        "explanation": ".upper() returns an all-caps copy."
+      },
+      {
+        "id": "max",
+        "tier": "easy",
+        "code": "print(max(4, 9, 2))",
+        "explanation": "max() returns the biggest value."
+      },
+      {
+        "id": "len-nested",
+        "tier": "medium",
+        "code": "print(len([[1, 2], [3]]))",
+        "explanation": "The outer list only has 2 items. Each one happens to be a list."
+      },
+      {
+        "id": "case-sort",
+        "tier": "hard",
+        "code": "print(sorted([\"b\", \"A\", \"a\"]))",
+        "explanation": "Uppercase letters come before lowercase ones in character order."
+      },
+      {
+        "id": "iadd-arg",
+        "tier": "abyss",
+        "code": "def f(x):\n    x += [1]\na = []\nf(a)\nf(a)\nprint(a)",
+        "explanation": "+= on a list changes it in place, so the caller's list grows."
+      }
+    ],
+    [
+      {
+        "id": "min",
+        "tier": "easy",
+        "code": "print(min([5, 1, 7]))",
+        "explanation": "min() returns the smallest value."
+      },
+      {
+        "id": "sum",
+        "tier": "easy",
+        "code": "print(sum([1, 2, 3, 4]))",
+        "explanation": "sum() adds every item: 1 + 2 + 3 + 4."
+      },
+      {
+        "id": "alias",
+        "tier": "medium",
+        "code": "x = [1, 2, 3]\ny = x\ny.append(4)\nprint(len(x))",
+        "explanation": "y = x doesn't copy the list. Both names point to the SAME list."
+      },
+      {
+        "id": "not-tuple",
+        "tier": "hard",
+        "code": "t = (1)\nprint(type(t).__name__)",
+        "explanation": "Brackets alone don't make a tuple, the comma does. (1,) would be a tuple."
+      },
+      {
+        "id": "add-arg",
+        "tier": "abyss",
+        "code": "def f(x):\n    x = x + [1]\na = []\nf(a)\nprint(a)",
+        "explanation": "x + [1] builds a NEW list, so the caller's list is untouched."
+      }
+    ],
+    [
+      {
+        "id": "type-float",
+        "tier": "easy",
+        "code": "print(type(3.0).__name__)",
+        "explanation": "3.0 has a decimal point, so it's a float, not an int."
+      },
+      {
+        "id": "bool-0",
+        "tier": "easy",
+        "code": "print(bool(0))",
+        "explanation": "0 is 'falsy': bool(0) is False. Any other number is True."
+      },
+      {
+        "id": "sorted-str",
+        "tier": "medium",
+        "code": "print(sorted(\"dbug\"))",
+        "explanation": "sorted() on a string returns a LIST of its characters."
+      },
+      {
+        "id": "no-return",
+        "tier": "hard",
+        "code": "def f(n):\n    if n > 0:\n        return n\nprint(f(-1))",
+        "explanation": "If a function reaches the end without return, it returns None."
+      },
+      {
+        "id": "float-sum",
+        "tier": "abyss",
+        "code": "t = 0\nfor _ in range(10):\n    t += 0.1\nprint(t == 1.0)",
+        "explanation": "Tiny float errors add up: t ends at 0.9999999999999999, not 1.0."
+      }
+    ],
+    [
+      {
+        "id": "in-str",
+        "tier": "easy",
+        "code": "print(\"a\" in \"cat\")",
+        "explanation": "in checks whether the text appears anywhere inside."
+      },
+      {
+        "id": "abs",
+        "tier": "easy",
+        "code": "print(abs(-7))",
+        "explanation": "abs() gives the distance from zero, so the sign drops off."
+      },
+      {
+        "id": "list-str",
+        "tier": "medium",
+        "code": "print(list(\"hi\"))",
+        "explanation": "list() splits a string into single characters."
+      },
+      {
+        "id": "append-none",
+        "tier": "hard",
+        "code": "print([1, 2, 3].append(4))",
+        "explanation": ".append() changes the list and returns None."
+      },
+      {
+        "id": "global",
+        "tier": "abyss",
+        "code": "x = 1\ndef g():\n    global x\n    x += 1\ng()\ng()\nprint(x)",
+        "explanation": "global lets the function change the outer x. Two calls, +1 each."
+      }
+    ],
+    [
+      {
+        "id": "round-up",
+        "tier": "easy",
+        "code": "print(round(3.7))",
+        "explanation": "3.7 is closer to 4, so it rounds up."
+      },
+      {
+        "id": "div-float",
+        "tier": "easy",
+        "code": "print(9 / 3)",
+        "explanation": "/ always gives a float, even for 9 / 3."
+      },
+      {
+        "id": "neg-pow",
+        "tier": "medium",
+        "code": "print(2 ** -1)",
+        "explanation": "A negative power means 1 divided by it: 1 / 2."
+      },
+      {
+        "id": "true-key",
+        "tier": "hard",
+        "code": "print({True: \"a\", 1: \"b\"})",
+        "explanation": "True == 1, so they're the SAME key. The key stays True and the value becomes 'b'."
+      },
+      {
+        "id": "gen-once",
+        "tier": "abyss",
+        "code": "gen = (i * i for i in range(3))\nlist(gen)\nprint(list(gen))",
+        "explanation": "A generator can only be used once. The first list() emptied it."
+      }
+    ],
+    [
+      {
+        "id": "int-trunc",
+        "tier": "easy",
+        "code": "print(int(3.9))",
+        "explanation": "int() chops off the decimal part. It does NOT round."
+      },
+      {
+        "id": "str-repeat",
+        "tier": "easy",
+        "code": "print(\"ha\" * 3)",
+        "explanation": "String * number repeats the string."
+      },
+      {
+        "id": "max-str",
+        "tier": "medium",
+        "code": "print(max(\"apple\", \"banana\"))",
+        "explanation": "Strings compare alphabetically. \"b\" comes after \"a\", so \"banana\" is bigger."
+      },
+      {
+        "id": "bool-nested",
+        "tier": "hard",
+        "code": "print(bool([[]]))",
+        "explanation": "The outer list has one item (an empty list), so it's not empty: True."
+      },
+      {
+        "id": "chain-assign",
+        "tier": "abyss",
+        "code": "a = b = []\na.append(1)\nprint(b)",
+        "explanation": "a = b = [] makes ONE list with two names."
+      }
+    ],
+    [
+      {
+        "id": "append",
+        "tier": "easy",
+        "code": "nums = [1, 2, 3]\nnums.append(4)\nprint(nums)",
+        "explanation": ".append() adds one item to the end of the list."
+      },
+      {
+        "id": "slice",
+        "tier": "easy",
+        "code": "print(\"hello\"[1:3])",
+        "explanation": "[1:3] starts at index 1 and stops BEFORE index 3: e, l."
+      },
+      {
+        "id": "min-str",
+        "tier": "medium",
+        "code": "print(min(\"hello\"))",
+        "explanation": "min() on a string finds the alphabetically smallest character."
+      },
+      {
+        "id": "slice-mix",
+        "tier": "hard",
+        "code": "x = [1, 2, 3, 4]\nprint(x[1:3] + x[:1])",
+        "explanation": "x[1:3] is [2, 3], and x[:1] is [1]."
+      },
+      {
+        "id": "chain-int",
+        "tier": "abyss",
+        "code": "a = b = 0\na += 1\nprint(b)",
+        "explanation": "Ints can't change, so a += 1 just points a at a new number. b stays 0."
+      }
+    ],
+    [
+      {
+        "id": "range",
+        "tier": "easy",
+        "code": "print(list(range(4)))",
+        "explanation": "range(4) counts from 0 up to, but not including, 4."
+      },
+      {
+        "id": "len-empty",
+        "tier": "easy",
+        "code": "print(len(\"\"))",
+        "explanation": "An empty string has 0 characters."
+      },
+      {
+        "id": "slice-mid",
+        "tier": "medium",
+        "code": "print(\"Hello\"[1:-1])",
+        "explanation": "[1:-1] drops the first and the last character."
+      },
+      {
+        "id": "while-step",
+        "tier": "hard",
+        "code": "i = 0\nwhile i < 5:\n    i += 2\nprint(i)",
+        "explanation": "i goes 0, 2, 4, 6, and the loop only stops once i < 5 is False."
+      },
+      {
+        "id": "default-bind",
+        "tier": "abyss",
+        "code": "funcs = []\nfor i in range(3):\n    funcs.append(lambda i=i: i)\nprint(funcs[0]())",
+        "explanation": "i=i saves the value at creation time. This is the fix for the late-binding trap."
+      }
+    ],
+    [
+      {
+        "id": "if-else",
+        "tier": "easy",
+        "code": "x = 10\nif x > 5:\n    print(\"big\")\nelse:\n    print(\"small\")",
+        "explanation": "10 > 5 is True, so the if branch runs."
+      },
+      {
+        "id": "loop-sum",
+        "tier": "easy",
+        "code": "total = 0\nfor i in range(4):\n    total += i\nprint(total)",
+        "explanation": "range(4) is 0, 1, 2, 3, and those add up to 6."
+      },
+      {
+        "id": "list-repeat",
+        "tier": "medium",
+        "code": "print([1, 2, 3] * 2)",
+        "explanation": "List * 2 repeats the whole list."
+      },
+      {
+        "id": "loop-leak",
+        "tier": "hard",
+        "code": "for i in range(3):\n    pass\nprint(i)",
+        "explanation": "The loop variable sticks around after the loop, holding its last value."
+      },
+      {
+        "id": "closure",
+        "tier": "abyss",
+        "code": "x = 10\ndef outer():\n    x = 20\n    def inner():\n        return x\n    return inner\nprint(outer()())",
+        "explanation": "inner remembers the x from where it was DEFINED, which is outer's x = 20."
+      }
+    ],
+    [
+      {
+        "id": "lower",
+        "tier": "easy",
+        "code": "print(\"Hi\".lower())",
+        "explanation": ".lower() returns an all-lowercase copy."
+      },
+      {
+        "id": "int-float-eq",
+        "tier": "easy",
+        "code": "print(10 == 10.0)",
+        "explanation": "== compares values. 10 and 10.0 are equal, even though one is a float."
+      },
+      {
+        "id": "or",
+        "tier": "medium",
+        "code": "print(5 or 0)",
+        "explanation": "or returns the first truthy value, not just True or False."
+      },
+      {
+        "id": "range-sum",
+        "tier": "hard",
+        "code": "total = 0\nfor i in range(1, 10, 3):\n    total += i\nprint(total)",
+        "explanation": "range(1, 10, 3) is 1, 4, 7, which sum to 12."
+      },
+      {
+        "id": "return-loop",
+        "tier": "abyss",
+        "code": "def f():\n    for i in range(3):\n        return i\nprint(f())",
+        "explanation": "return exits the function on the very first loop."
+      }
+    ],
+    [
+      {
+        "id": "not",
+        "tier": "easy",
+        "code": "print(not True)",
+        "explanation": "not flips a boolean."
+      },
+      {
+        "id": "replace",
+        "tier": "easy",
+        "code": "print(\"cat\".replace(\"c\", \"b\"))",
+        "explanation": ".replace() swaps every \"c\" for \"b\"."
+      },
+      {
+        "id": "and",
+        "tier": "medium",
+        "code": "print(0 and 5)",
+        "explanation": "and stops at the first falsy value and returns it."
+      },
+      {
+        "id": "find-start",
+        "tier": "hard",
+        "code": "print(\"banana\".find(\"na\", 3))",
+        "explanation": "Searching starts at index 3, so it skips the first \"na\" at index 2."
+      },
+      {
+        "id": "zip-same",
+        "tier": "abyss",
+        "code": "it = iter([1, 2, 3, 4])\nprint(list(zip(it, it)))",
+        "explanation": "Both zip inputs are the SAME iterator, so each pair takes two items in a row."
+      }
+    ],
+    [
+      {
+        "id": "swap",
+        "tier": "easy",
+        "code": "a, b = 1, 2\na, b = b, a\nprint(a)",
+        "explanation": "a, b = b, a swaps the two values in one line."
+      },
+      {
+        "id": "join",
+        "tier": "easy",
+        "code": "print(\"-\".join([\"a\", \"b\", \"c\"]))",
+        "explanation": ".join() glues the list together with \"-\" between the items."
+      },
+      {
+        "id": "none-false",
+        "tier": "medium",
+        "code": "print(None == False)",
+        "explanation": "None and False are both falsy, but they're not EQUAL."
+      },
+      {
+        "id": "split-max",
+        "tier": "hard",
+        "code": "print(\"a-b-c\".split(\"-\", 1))",
+        "explanation": "The 1 means split at most once."
+      },
+      {
+        "id": "rebind",
+        "tier": "abyss",
+        "code": "a = [1, 2, 3]\nb = a\na = a + [4]\nprint(b)",
+        "explanation": "a + [4] makes a NEW list and points a at it. b still has the old one."
+      }
+    ],
+    [
+      {
+        "id": "split",
+        "tier": "easy",
+        "code": "print(\"a,b,c\".split(\",\"))",
+        "explanation": ".split() cuts the string at each comma and returns a list."
+      },
+      {
+        "id": "not-eq",
+        "tier": "easy",
+        "code": "print(5 != 5)",
+        "explanation": "!= means 'not equal'. 5 IS equal to 5, so it's False."
+      },
+      {
+        "id": "split-ws",
+        "tier": "medium",
+        "code": "print(len(\"Hello World\".split()))",
+        "explanation": ".split() with no argument splits on spaces, giving 2 words."
+      },
+      {
+        "id": "int-base",
+        "tier": "hard",
+        "code": "print(int(\"11\", 2))",
+        "explanation": "int(x, 2) reads \"11\" as binary, which is 2 + 1."
+      },
+      {
+        "id": "iadd-alias",
+        "tier": "abyss",
+        "code": "a = [1, 2, 3]\nb = a\na += [4]\nprint(b)",
+        "explanation": "+= changes the list IN PLACE, and b is the same list."
+      }
+    ],
+    [
+      {
+        "id": "sorted",
+        "tier": "easy",
+        "code": "print(sorted([3, 1, 2]))",
+        "explanation": "sorted() returns a new list in ascending order."
+      },
+      {
+        "id": "list-add",
+        "tier": "easy",
+        "code": "print([1, 2] + [3])",
+        "explanation": "+ on lists joins them into one list."
+      },
+      {
+        "id": "scope",
+        "tier": "medium",
+        "code": "x = 5\ndef f():\n    x = 10\nf()\nprint(x)",
+        "explanation": "x = 10 inside the function creates a NEW local x. The outer x is untouched."
+      },
+      {
+        "id": "divmod-neg",
+        "tier": "hard",
+        "code": "print(divmod(-7, 2))",
+        "explanation": "divmod gives (floor division, remainder). -7 // 2 is -4 and -7 % 2 is 1."
+      },
+      {
+        "id": "bankers-neg",
+        "tier": "abyss",
+        "code": "print(round(-2.5))",
+        "explanation": "Halves round to the nearest EVEN number: -2."
+      }
+    ],
+    [
+      {
+        "id": "dict-get",
+        "tier": "easy",
+        "code": "d = {\"a\": 1}\nprint(d[\"a\"])",
+        "explanation": "d[\"a\"] looks up the value stored under the key \"a\"."
+      },
+      {
+        "id": "len-dict",
+        "tier": "easy",
+        "code": "print(len({\"a\": 1, \"b\": 2}))",
+        "explanation": "len() on a dict counts its keys."
+      },
+      {
+        "id": "range-step",
+        "tier": "medium",
+        "code": "print(list(range(10, 0, -3)))",
+        "explanation": "Start at 10 and step by -3, stopping before 0."
+      },
+      {
+        "id": "slice-assign",
+        "tier": "hard",
+        "code": "x = [1, 2, 3]\nx[1:2] = [7, 8]\nprint(x)",
+        "explanation": "Assigning to a slice replaces that chunk, and it can grow the list."
+      },
+      {
+        "id": "slice-big",
+        "tier": "abyss",
+        "code": "nums = [1, 2, 3]\nprint(nums[-4:])",
+        "explanation": "-4 is past the start, so the slice just begins at index 0."
+      }
+    ],
+    [
+      {
+        "id": "startswith",
+        "tier": "easy",
+        "code": "print(\"Python\".startswith(\"Py\"))",
+        "explanation": ".startswith() checks the beginning of the string."
+      },
+      {
+        "id": "strip",
+        "tier": "easy",
+        "code": "print(\" hi \".strip())",
+        "explanation": ".strip() removes the spaces at both ends."
+      },
+      {
+        "id": "bankers-0",
+        "tier": "medium",
+        "code": "print(round(0.5))",
+        "explanation": "Banker's rounding again: halves go to the nearest even number, which is 0."
+      },
+      {
+        "id": "setdefault",
+        "tier": "hard",
+        "code": "d = {}\nd.setdefault(\"k\", []).append(1)\nd.setdefault(\"k\", []).append(2)\nprint(d)",
+        "explanation": "setdefault only creates the list the first time. After that it returns the existing one."
+      },
+      {
+        "id": "finally-str",
+        "tier": "abyss",
+        "code": "try:\n    x = 1 / 0\nexcept ZeroDivisionError:\n    x = \"oops\"\nfinally:\n    x += \"!\"\nprint(x)",
+        "explanation": "except sets x to \"oops\", then finally always runs and adds \"!\"."
+      }
+    ],
+    [
+      {
+        "id": "pow-prec",
+        "tier": "easy",
+        "code": "print(2 * 3 ** 2)",
+        "explanation": "** goes before *, so it's 2 * 9."
+      },
+      {
+        "id": "float-fn",
+        "tier": "easy",
+        "code": "print(float(5))",
+        "explanation": "float() turns the number into a float, which prints as 5.0."
+      },
+      {
+        "id": "true-sum",
+        "tier": "medium",
+        "code": "print(True + True + True)",
+        "explanation": "Each True counts as 1."
+      },
+      {
+        "id": "chain-trap",
+        "tier": "hard",
+        "code": "print(10 > 9 == True)",
+        "explanation": "Chained! It means 10 > 9 AND 9 == True, and 9 isn't equal to True."
+      },
+      {
+        "id": "float-key",
+        "tier": "abyss",
+        "code": "d = {1: \"a\", 1.0: \"b\"}\nprint(len(d))",
+        "explanation": "1 == 1.0 and they hash the same, so it's ONE key."
+      }
+    ],
+    [
+      {
+        "id": "str-plus",
+        "tier": "easy",
+        "code": "print(\"5\" + \"5\")",
+        "explanation": "These are strings, so + joins them instead of adding."
+      },
+      {
+        "id": "list-times",
+        "tier": "easy",
+        "code": "print([0] * 3)",
+        "explanation": "List * number repeats the list's items."
+      },
+      {
+        "id": "int-neg",
+        "tier": "medium",
+        "code": "print(int(-3.9))",
+        "explanation": "int() chops toward zero, so -3.9 becomes -3, not -4."
+      },
+      {
+        "id": "neg-power",
+        "tier": "hard",
+        "code": "print(-2 ** 2)",
+        "explanation": "** happens before the minus sign, so it's -(2 ** 2)."
+      },
+      {
+        "id": "sorted-copy",
+        "tier": "abyss",
+        "code": "a = [3, 1, 2]\nb = sorted(a)\na.sort(reverse=True)\nprint(b)",
+        "explanation": "sorted() made a separate copy before a got re-sorted."
+      }
+    ],
+    [
+      {
+        "id": "reverse",
+        "tier": "easy",
+        "code": "x = \"dbug\"\nprint(x[::-1])",
+        "explanation": "[::-1] steps backwards through the whole string."
+      },
+      {
+        "id": "len-space",
+        "tier": "easy",
+        "code": "print(len(\"a b\"))",
+        "explanation": "Spaces count as characters too: a, space, b."
+      },
+      {
+        "id": "listcomp",
+        "tier": "medium",
+        "code": "print([i * 2 for i in range(3)])",
+        "explanation": "Each i from 0, 1, 2 gets doubled."
+      },
+      {
+        "id": "slice-oob",
+        "tier": "hard",
+        "code": "s = \"dbug\"\nprint(s[-10:])",
+        "explanation": "Slices never crash on out-of-range indexes. They just clamp to the ends."
+      },
+      {
+        "id": "for-else",
+        "tier": "abyss",
+        "code": "x = 0\nfor i in range(5):\n    x = i\nelse:\n    x += 10\nprint(x)",
+        "explanation": "for-else: the else runs when the loop finishes without break. x was 4, then +10."
+      }
+    ],
+    [
+      {
+        "id": "while",
+        "tier": "easy",
+        "code": "count = 0\nwhile count < 3:\n    count += 1\nprint(count)",
+        "explanation": "The loop keeps going until count < 3 is False, so count ends at 3."
+      },
+      {
+        "id": "even",
+        "tier": "easy",
+        "code": "print(10 % 2 == 0)",
+        "explanation": "10 % 2 is 0, so 10 is even."
+      },
+      {
+        "id": "dup-key",
+        "tier": "medium",
+        "code": "d = {\"a\": 1, \"a\": 2}\nprint(d)",
+        "explanation": "A dict can't have duplicate keys. The later value wins."
+      },
+      {
+        "id": "all-empty",
+        "tier": "hard",
+        "code": "print(all([]))",
+        "explanation": "all() of nothing is True, because there's nothing that's False."
+      },
+      {
+        "id": "float-round",
+        "tier": "abyss",
+        "code": "print(round(2.675, 2))",
+        "explanation": "2.675 is really stored as 2.67499999..., so it rounds down."
+      }
+    ],
+    [
+      {
+        "id": "find",
+        "tier": "easy",
+        "code": "print(\"abc\".find(\"c\"))",
+        "explanation": ".find() returns the index where \"c\" first appears, counting from 0."
+      },
+      {
+        "id": "round-2",
+        "tier": "easy",
+        "code": "print(round(3.14159, 2))",
+        "explanation": "round(x, 2) keeps 2 decimal places."
+      },
+      {
+        "id": "set-dedup",
+        "tier": "medium",
+        "code": "print(len(set([1, 1, 2])))",
+        "explanation": "A set drops duplicates, leaving {1, 2}."
+      },
+      {
+        "id": "star-args",
+        "tier": "hard",
+        "code": "def f(*args):\n    return len(args)\nprint(f([1, 2, 3]))",
+        "explanation": "The list is ONE argument, so args is ([1, 2, 3],)."
+      },
+      {
+        "id": "gen-return",
+        "tier": "abyss",
+        "code": "def f():\n    yield 1\n    return 2\nprint(list(f()))",
+        "explanation": "In a generator, return just stops it. The 2 isn't yielded."
+      }
+    ],
+    [
+      {
+        "id": "count",
+        "tier": "easy",
+        "code": "s = \"hello\"\nprint(s.count(\"l\"))",
+        "explanation": ".count() counts how many times \"l\" appears."
+      },
+      {
+        "id": "div-half",
+        "tier": "easy",
+        "code": "print(10 / 4)",
+        "explanation": "/ gives the exact decimal answer."
+      },
+      {
+        "id": "str-int-mul",
+        "tier": "medium",
+        "code": "x = \"5\"\nprint(x * int(x))",
+        "explanation": "int(x) is 5, so it repeats the TEXT \"5\" five times."
+      },
+      {
+        "id": "sort-case",
+        "tier": "hard",
+        "code": "print(\"\".join(sorted(\"Dbug\")))",
+        "explanation": "Uppercase \"D\" sorts before every lowercase letter."
+      },
+      {
+        "id": "pop-order",
+        "tier": "abyss",
+        "code": "x = [1, 2, 3]\nprint(x.pop(), x)",
+        "explanation": "Arguments run left to right: pop() removes 3 first, then x is printed."
+      }
+    ]
+  ]
+}

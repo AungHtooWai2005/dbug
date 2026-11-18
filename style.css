@@ -323,12 +323,229 @@ body {
   word-break: break-word;
 }
 
-/* Empty sprite area (step 7) */
+/* —— Sprites + pond life (step 7a/b) —— */
 .sprite-slot {
   flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
-  min-height: 120px;
-  margin: 12px 0;
+  min-height: 160px;
+  margin: 8px 0 4px;
+}
+
+.pond-life {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  height: 160px;
+}
+
+.pond-bugs,
+.pond-fireflies {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pond-bug {
+  position: absolute;
+  line-height: 0;
+  transform: translate(-50%, -50%);
+  animation: pond-drift 7s ease-in-out infinite;
+}
+
+.pond-bug--a { animation-duration: 8.5s; animation-delay: -1s; }
+.pond-bug--b { animation-duration: 6.5s; animation-delay: -2.5s; }
+.pond-bug--c { animation-duration: 9s; animation-delay: -0.5s; }
+.pond-bug--d { animation-duration: 7.2s; animation-delay: -3.2s; }
+.pond-bug--e { animation-duration: 8s; animation-delay: -4s; }
+
+.pond-bug svg {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.firefly {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  background: var(--firefly);
+  box-shadow: 0 0 0 1px rgba(242, 210, 75, 0.15);
+  animation: firefly-pulse 2.8s ease-in-out infinite;
+}
+
+.firefly::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(242, 210, 75, 0.55) 0%,
+    rgba(242, 210, 75, 0.18) 40%,
+    transparent 70%
+  );
+  pointer-events: none;
+}
+
+.firefly--a { animation-delay: 0s; }
+.firefly--b { animation-delay: -0.7s; animation-duration: 3.2s; }
+.firefly--c { animation-delay: -1.4s; animation-duration: 2.4s; }
+.firefly--d { animation-delay: -2.1s; animation-duration: 3.6s; }
+
+.sprite-stage {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  width: 144px; /* lily 24×6 at 6× */
+  height: 108px;
+  transform: translateX(-50%);
+  z-index: 2;
+}
+
+.pond-life--fat .sprite-stage,
+.sprite-stage--fat {
+  width: 168px; /* lily 24×7 */
+  height: 128px;
+  bottom: 4px;
+}
+
+.sprite-stage__pad {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  line-height: 0;
+}
+
+.sprite-stage__frog {
+  position: absolute;
+  left: 50%;
+  bottom: 22px; /* sits on the pad */
+  transform: translateX(-50%);
+  line-height: 0;
+}
+
+.sprite-stage--fat .sprite-stage__frog {
+  bottom: 28px;
+}
+
+.sprite-stage svg {
+  display: block;
+  image-rendering: pixelated;
+}
+
+/* Correct: bug vanishes into Dbug */
+.pond-bug--eaten {
+  animation: bug-eaten 280ms ease-in forwards !important;
+  pointer-events: none;
+}
+
+.pond-bug--gone {
+  opacity: 0 !important;
+  visibility: hidden;
+}
+
+/* Wrong: bug flies up and away */
+.pond-bug--flee {
+  animation: bug-flee 420ms ease-in forwards !important;
+  pointer-events: none;
+  z-index: 5;
+}
+
+@keyframes pond-drift {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) translateX(0);
+  }
+  50% {
+    transform: translate(-50%, -50%) translateX(10px);
+  }
+}
+
+@keyframes firefly-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    filter: brightness(0.9);
+  }
+  50% {
+    opacity: 1;
+    filter: brightness(1.25);
+  }
+}
+
+@keyframes bug-eaten {
+  0% {
+    opacity: 0.65;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translateY(12px) scale(0.2);
+  }
+}
+
+@keyframes bug-flee {
+  0% {
+    opacity: 0.7;
+    transform: translate(-50%, -50%) translate(0, 0) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(28px, -90px) rotate(-25deg);
+  }
+}
+
+@keyframes screen-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-4px);
+  }
+  40% {
+    transform: translateX(4px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+#app.shake {
+  animation: screen-shake 200ms linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pond-bug,
+  .firefly {
+    animation: none;
+  }
+
+  .firefly {
+    opacity: 0.85;
+  }
+
+  .pond-bug--eaten,
+  .pond-bug--flee {
+    animation: none !important;
+    opacity: 0 !important;
+    visibility: hidden;
+  }
+
+  #app.shake {
+    animation: none;
+  }
 }
 
 .fed-num {
