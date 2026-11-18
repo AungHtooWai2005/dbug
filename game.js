@@ -808,6 +808,7 @@
       "</div></fieldset>" +
       '<button type="button" id="settings-reset" class="settings-reset">Reset progress</button>' +
       '<button type="button" id="settings-feedback" class="settings-feedback">Send feedback</button>' +
+      '<button type="button" id="settings-about" class="settings-feedback">About</button>' +
       "</form>"
     );
   }
@@ -880,6 +881,95 @@
     );
   }
 
+  function linkedInUrl() {
+    var cfg = typeof DbugConfig !== "undefined" ? DbugConfig : null;
+    return cfg && cfg.LINKEDIN_URL
+      ? cfg.LINKEDIN_URL
+      : "https://www.linkedin.com/in/aung-htoo-wai-466466328/";
+  }
+
+  function appVersionLabel() {
+    var cfg = typeof DbugConfig !== "undefined" ? DbugConfig : null;
+    var v = cfg && cfg.APP_VERSION ? String(cfg.APP_VERSION) : "1.0";
+    return v.indexOf("v") === 0 ? v : "v" + v;
+  }
+
+  function creditLinkHtml(href, label) {
+    return (
+      '<a class="credit-link" href="' +
+      escapeHtml(href) +
+      '" target="_blank" rel="noopener noreferrer">' +
+      label +
+      "</a>"
+    );
+  }
+
+  function creditFooterHtml() {
+    return (
+      '<p class="credit-footer">' +
+      "made with 🐸 by " +
+      creditLinkHtml(linkedInUrl(), "Aung Htoo Wai") +
+      " · © 2026</p>"
+    );
+  }
+
+  function resultsFootHtml() {
+    return (
+      '<div class="results-foot">' +
+      '<p class="results-hatch" id="results-hatch">new bugs hatch in ' +
+      formatHatchCountdown() +
+      "</p>" +
+      '<p class="results-foot-nav">' +
+      '<button type="button" id="results-howto" class="credit-link credit-link--btn">how to play</button>' +
+      "<span> · </span>" +
+      '<button type="button" id="results-feedback" class="credit-link credit-link--btn">send feedback</button>' +
+      "<span> · </span>" +
+      '<button type="button" id="results-about" class="credit-link credit-link--btn">about</button>' +
+      "<span> · </span>" +
+      '<button type="button" id="results-privacy" class="credit-link credit-link--btn">privacy</button>' +
+      "</p>" +
+      creditFooterHtml() +
+      "</div>"
+    );
+  }
+
+  function aboutModalBodyHtml() {
+    return (
+      "<p>Dbug is a daily Python puzzle. Read the snippet, guess the output, feed the frog. Made by Aung Htoo Wai.</p>" +
+      '<p class="about-links">' +
+      creditLinkHtml(linkedInUrl(), "connect on LinkedIn ↗") +
+      "</p>" +
+      '<p class="about-links">' +
+      '<button type="button" id="about-feedback" class="credit-link credit-link--btn">send feedback</button>' +
+      "</p>"
+    );
+  }
+
+  function aboutModalHtml() {
+    return modalShell(
+      "about-modal",
+      "about-title",
+      "About",
+      aboutModalBodyHtml()
+    );
+  }
+
+  function privacyModalBodyHtml() {
+    return (
+      "<p>Dbug keeps your streak, settings, and today's progress in your browser (localStorage). Optional anonymous daily scores and feedback are sent to our database so rankings and bug reports work.</p>" +
+      "<p>We don't sell your data, show ads, or track you across other sites. Feedback email is optional and only used if you want a reply.</p>"
+    );
+  }
+
+  function privacyModalHtml() {
+    return modalShell(
+      "privacy-modal",
+      "privacy-title",
+      "Privacy",
+      privacyModalBodyHtml()
+    );
+  }
+
   function shareModalBodyHtml() {
     return (
       '<div class="share-modal-body">' +
@@ -906,6 +996,8 @@
       helpModalHtml() +
       statsModalHtml() +
       settingsModalHtml() +
+      aboutModalHtml() +
+      privacyModalHtml() +
       feedbackModalHtml() +
       shareModalHtml()
     );
@@ -982,6 +1074,44 @@
         openFeedbackModal({});
       });
     }
+    var aboutBtn = modal.querySelector("#settings-about");
+    if (aboutBtn) {
+      aboutBtn.addEventListener("click", function (e) {
+        e.preventDefault();
+        openAboutModal();
+      });
+    }
+  }
+
+  var helpModalApi = null;
+  var aboutModalApi = null;
+  var privacyModalApi = null;
+
+  function openHelpModal() {
+    if (helpModalApi && helpModalApi.open) {
+      helpModalApi.open();
+    }
+  }
+
+  function openAboutModal() {
+    if (aboutModalApi && aboutModalApi.open) {
+      aboutModalApi.open();
+    }
+  }
+
+  function openPrivacyModal() {
+    if (privacyModalApi && privacyModalApi.open) {
+      privacyModalApi.open();
+    }
+  }
+
+  function bindAboutModalActions(modal) {
+    var fb = modal.querySelector("#about-feedback");
+    if (!fb) return;
+    fb.addEventListener("click", function (e) {
+      e.preventDefault();
+      openFeedbackModal({});
+    });
   }
 
   function currentPuzzleId() {
@@ -1140,6 +1270,10 @@
         var img = body.querySelector("#share-modal-img");
         if (img && latestShareUrl) img.src = latestShareUrl;
         bindShareModalActions(modal);
+      }
+      if (modalId === "about-modal" && body) {
+        body.innerHTML = aboutModalBodyHtml();
+        bindAboutModalActions(modal);
       }
       modal.hidden = false;
       activeModalKeyHandler = onKey;
@@ -1306,9 +1440,11 @@
   }
 
   function bindHeaderChrome() {
-    bindPixelModal("help-modal", "help-btn");
+    helpModalApi = bindPixelModal("help-modal", "help-btn");
     bindPixelModal("stats-modal", "stats-btn");
     bindPixelModal("settings-modal", "settings-btn");
+    aboutModalApi = bindPixelModal("about-modal", null);
+    privacyModalApi = bindPixelModal("privacy-modal", null);
     feedbackModalApi = bindPixelModal("feedback-modal", null);
     shareModalApi = bindPixelModal("share-modal", null);
   }
@@ -1331,6 +1467,27 @@
         });
       });
     }
+    var howto = document.getElementById("results-howto");
+    if (howto) {
+      howto.addEventListener("click", function (e) {
+        e.preventDefault();
+        openHelpModal();
+      });
+    }
+    var about = document.getElementById("results-about");
+    if (about) {
+      about.addEventListener("click", function (e) {
+        e.preventDefault();
+        openAboutModal();
+      });
+    }
+    var privacy = document.getElementById("results-privacy");
+    if (privacy) {
+      privacy.addEventListener("click", function (e) {
+        e.preventDefault();
+        openPrivacyModal();
+      });
+    }
   }
 
   function shell(skyInner, pondInner) {
@@ -1343,8 +1500,13 @@
             showTier: phase !== "results",
           })
         : "";
+    var fixedBg =
+      phase === "results"
+        ? '<div class="pond-bg-fixed" aria-hidden="true"></div>'
+        : "";
     return (
       storageBanner() +
+      fixedBg +
       topBarHtml() +
       '<div class="sky">' +
       skyInner +
@@ -1392,6 +1554,25 @@
     );
   }
 
+  /** Whole-number pixel scales for results, keyed by viewport height. */
+  function resultsScaleBucket() {
+    var h = window.innerHeight || 900;
+    if (h < 700) return "s";
+    if (h < 820) return "m";
+    return "l";
+  }
+
+  function resultsScales() {
+    var b = resultsScaleBucket();
+    if (b === "s") {
+      return { logo: 5, frogFat: 5, frogNorm: 5, padFat: 5, padNorm: 5 };
+    }
+    if (b === "m") {
+      return { logo: 6, frogFat: 5, frogNorm: 5, padFat: 5, padNorm: 5 };
+    }
+    return { logo: 8, frogFat: 7, frogNorm: 6, padFat: 6, padNorm: 5 };
+  }
+
   function spriteSlot(opts) {
     opts = opts || {};
     var wide = isWideDesktop();
@@ -1399,14 +1580,20 @@
       wide: wide,
       results: phase === "results" || !!opts.results,
     };
-    if (opts.fat != null) {
+    if (phase === "results" || opts.results) {
+      var rs = resultsScales();
+      var fat = opts.fat != null ? !!opts.fat : true;
+      sceneOpts.fat = fat;
+      sceneOpts.frogScale = fat ? rs.frogFat : rs.frogNorm;
+      sceneOpts.padScale = fat ? rs.padFat : rs.padNorm;
+    } else if (opts.fat != null) {
       sceneOpts.fat = !!opts.fat;
       sceneOpts.frogScale = opts.fat ? (wide ? 10 : 8) : wide ? 7 : 6;
       sceneOpts.padScale = opts.fat ? (wide ? 9 : 7) : wide ? 7 : 6;
-    } else if (phase === "results" || wide) {
+    } else if (wide) {
       sceneOpts.fat = true;
       sceneOpts.frogScale = 8;
-      sceneOpts.padScale = wide ? 8 : 7;
+      sceneOpts.padScale = 8;
     }
     var inner =
       typeof DbugSprites !== "undefined"
@@ -1886,8 +2073,11 @@
 
   function setAppMode(mode) {
     document.body.classList.toggle("body--start", mode === "start");
+    document.body.classList.toggle("body--results", mode === "results");
+    document.body.classList.toggle("body--game", mode === "game");
     app.classList.toggle("app--start", mode === "start");
     app.classList.toggle("app--results", mode === "results");
+    app.classList.toggle("app--game", mode === "game");
   }
 
   function startResultsHatchTick() {
@@ -1960,6 +2150,7 @@
       "</p>" +
       cta +
       '<p class="start-rules">5 bugs · 3 strikes · how fast can you think?</p>' +
+      creditFooterHtml() +
       "</div></div>" +
       modalsHtml();
 
@@ -2062,6 +2253,7 @@
         '<p class="tagline footer-day">dbug #' +
         (dayIndex + 1) +
         "</p>" +
+        creditFooterHtml() +
         "</div>"
     );
 
@@ -2186,11 +2378,33 @@
     );
   }
 
+  var resultsHeightBucket = null;
+
+  function bindResultsHeightWatch() {
+    resultsHeightBucket = resultsScaleBucket();
+    if (bindResultsHeightWatch._on) return;
+    bindResultsHeightWatch._on = true;
+    var timer = null;
+    window.addEventListener("resize", function () {
+      if (phase !== "results") return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(function () {
+        timer = null;
+        if (phase !== "results") return;
+        var next = resultsScaleBucket();
+        if (next !== resultsHeightBucket) {
+          resultsHeightBucket = next;
+          render();
+        }
+      }, 120);
+    });
+  }
+
   function renderResults() {
     var fed = fedCount();
     var share = buildShareText();
     var fat = fed >= 4;
-    var logoScale = isWideDesktop() ? 10 : 8;
+    var logoScale = resultsScales().logo;
     var tiles =
       typeof DbugSprites !== "undefined"
         ? DbugSprites.resultsTilesHtml(marks, puzzles, {
@@ -2226,17 +2440,14 @@
         '<button type="button" id="share-btn" class="share-btn">S H A R E</button>' +
         '<p id="share-btn-status" class="share-status" role="status" aria-live="polite"></p>' +
         "</div>" +
-        '<p class="feedback-inline">' +
-        '<button type="button" id="results-feedback" class="feedback-link">send feedback</button>' +
-        "</p>" +
-        '<p class="results-hatch" id="results-hatch">new bugs hatch in ' +
-        formatHatchCountdown() +
-        "</p></div>"
+        resultsFootHtml() +
+        "</div>"
     );
 
     latestShareText = share;
     wireShareButton();
     startResultsHatchTick();
+    bindResultsHeightWatch();
     refreshPercentile();
   }
 

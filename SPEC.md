@@ -117,7 +117,14 @@ Everything is mobile-first, at 390px wide. Desktop (≥900px) goes full-bleed.
 - **Reduce motion:** system / on / off
 - **Reset progress:** red button + confirm (“This wipes your streak and stats. Sure?”)
 - **Send feedback:** opens the feedback modal
+- **About:** opens the About modal (blurb + LinkedIn + send feedback)
 - Real `<button>` / `<input type="radio">` / checkboxes with labels
+
+### About + credit footer
+- Config: `DbugConfig.LINKEDIN_URL`, `APP_VERSION` (`v1.0`)
+- Footer (under hatch / start rules / play day line): `made with 🐸 by Aung Htoo Wai · © 2026 · v1.0` — name links to LinkedIn (`target="_blank" rel="noopener noreferrer"`)
+- About modal: daily-puzzle blurb · “connect on LinkedIn ↗” · “send feedback”
+- Credit links: `#6fd99a`, underline on hover, mono
 
 ### Feedback modal (Supabase `feedback`)
 - Entry points: Settings → Send feedback; small “send feedback” link on results; “⚑ report this puzzle” on the answer reveal (preselects type `puzzle` + attaches `puzzle_id`)
@@ -153,7 +160,8 @@ Everything is mobile-first, at 390px wide. Desktop (≥900px) goes full-bleed.
 - Pixel stats panel: `TIME` (yellow) · `STREAK` (yellow) · `STRIKES` (red)
 - Rank line under the panel (percentile copy)
 - Dbug on a lily pad centered between stats and SHARE — fat if 4–5 fed, normal if ≤3 (not bottom-left on this screen)
-- `S H A R E` → “send feedback” → live `new bugs hatch in HH:MM:SS`
+- `S H A R E`, then compact footer (11px dim): hatch countdown · `how to play · send feedback · about · privacy` · `made with 🐸 by Aung Htoo Wai · © 2026`
+- Results/start scroll freely; scroll-lock (`body.body--game`) only while playing. Pond wash is `position: fixed` behind results content.
 - **Daily percentile** (Supabase): insert once (`dbug:submitted:<day>`), then RPC `percentile`; revisit re-fetches, never re-inserts
 
 ### Share image (offscreen canvas — not html2canvas)

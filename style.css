@@ -155,16 +155,22 @@ body {
 
 #app {
   position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   width: 100%;
   max-width: var(--col-max);
   min-width: 0;
   min-height: 100vh;
-  overflow: hidden;
+  overflow: visible;
   color: var(--text);
   font-family: var(--font-mono);
   background: transparent;
+}
+
+/* Scroll lock only while playing / reveal — never on start or results */
+body.body--game #app {
+  overflow: hidden;
 }
 
 /* —— Top header: Peeking D + day + help/mute —— */
@@ -236,8 +242,10 @@ body {
 }
 
 .logo-wrap--results svg {
+  /* Default 8×; shorter viewports override via media queries / JS scale */
   width: 184px; /* 23×8 */
-  height: 72px; /* 9×8 */
+  max-width: min(184px, 72vw);
+  height: auto;
 }
 
 .logo-fallback {
@@ -251,8 +259,8 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 4px 0 2px;
+  gap: clamp(2px, 0.6vh, 6px);
+  padding: 0;
 }
 
 .results-day {
@@ -264,10 +272,10 @@ body {
 }
 
 .percentile-line {
-  margin: 10px 0 0 !important;
+  margin: 0 !important;
   color: var(--text-dim);
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: clamp(11px, 1.6vh, 13px);
   font-weight: 700;
   letter-spacing: 0.02em;
   text-align: center;
@@ -278,36 +286,91 @@ body {
 }
 
 /* —— Results scoreboard column —— */
-#app.app--results {
+body.body--results {
   overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+#app.app--results {
+  overflow: visible;
+  height: auto;
+  min-height: 100vh;
+  max-height: none;
 }
 
 #app.app--results .sky {
   display: none;
 }
 
+/* Fixed pond wash behind scrolling results content */
+.pond-bg-fixed {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: var(--water-1);
+  background-image: linear-gradient(
+    to bottom,
+    var(--water-1) 0%,
+    var(--water-1) 16%,
+    var(--water-2) 16%,
+    var(--water-2) 34%,
+    var(--water-3) 34%,
+    var(--water-3) 52%,
+    var(--water-4) 52%,
+    var(--water-4) 72%,
+    var(--water-5) 72%,
+    var(--water-5) 100%
+  );
+}
+
 #app.app--results .pond {
-  padding-top: 4px;
+  position: relative;
+  z-index: 1;
+  padding-top: clamp(2px, 0.8vh, 8px);
+  padding-bottom: clamp(8px, 2vh, 24px);
+  background: transparent;
+  overflow: visible;
+  flex: 0 0 auto;
+  min-height: 0;
 }
 
 #app.app--results .pond-flow {
   align-items: center;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
 }
 
 .results {
+  --results-gap: clamp(8px, 2vh, 28px);
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 0;
   width: 100%;
   max-width: 480px;
   margin: 0 auto;
-  padding: 0 4px 8px;
+  padding: 0 4px clamp(4px, 1vh, 12px);
   text-align: center;
   box-sizing: border-box;
 }
 
+.results > * {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+.results > * + * {
+  margin-top: var(--results-gap) !important;
+}
+
+.results > .results-foot {
+  margin-top: 24px !important;
+}
+
 .results-revisit {
-  margin: 4px 0 10px !important;
   color: #8fb8a8;
   font-family: var(--font-mono);
   font-size: 11px;
@@ -318,18 +381,16 @@ body {
 }
 
 .results-eaten-label {
-  margin: 8px 0 4px !important;
   color: var(--text-dim);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: clamp(10px, 1.5vh, 12px);
   font-weight: 700;
   letter-spacing: 0.22em;
 }
 
 .results-score {
-  margin: 0 0 14px !important;
   font-family: var(--font-mono);
-  font-size: 56px;
+  font-size: clamp(40px, 8vh, 96px);
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.04em;
@@ -348,26 +409,26 @@ body {
   flex-wrap: nowrap;
   justify-content: center;
   align-items: flex-start;
-  gap: 8px;
+  gap: clamp(6px, 1.2vh, 12px);
   width: 100%;
-  margin: 0 0 16px;
 }
 
 .results-tile {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: clamp(4px, 0.8vh, 6px);
   flex: 0 0 auto;
 }
 
 .results-tile__box {
+  --tile: clamp(48px, 7vh, 72px);
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
+  width: var(--tile);
+  height: var(--tile);
   box-sizing: border-box;
   border: 3px solid #6fd99a;
   background: #123f36;
@@ -441,9 +502,9 @@ body {
   grid-template-columns: 1fr 1fr 1fr;
   gap: 4px;
   width: 100%;
-  max-width: 360px;
+  max-width: min(360px, 92vw);
   margin: 0 auto;
-  padding: 12px 10px 14px;
+  padding: clamp(8px, 1.6vh, 14px) clamp(8px, 1.5vh, 12px);
   border: 3px solid var(--water-line);
   background: rgba(6, 20, 17, 0.72);
   box-sizing: border-box;
@@ -453,21 +514,21 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: clamp(4px, 0.8vh, 6px);
   min-width: 0;
 }
 
 .results-stat__k {
   color: var(--text-dim);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: clamp(9px, 1.3vh, 10px);
   font-weight: 700;
   letter-spacing: 0.16em;
 }
 
 .results-stat__v {
   font-family: var(--font-mono);
-  font-size: 26px;
+  font-size: clamp(20px, 3.4vh, 32px);
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.04em;
@@ -491,31 +552,43 @@ body {
   justify-content: center;
   width: 100% !important;
   max-width: 280px;
-  min-height: 140px;
-  margin: 12px auto 4px !important;
+  min-height: 0;
+  margin: 0 auto !important;
 }
 
 .sprite-slot--results .pond-life {
   position: relative;
   width: 100%;
-  max-width: 220px;
-  height: 150px;
+  max-width: min(220px, 48vw);
+  height: clamp(100px, 18vh, 160px);
   margin: 0 auto;
 }
 
 .sprite-slot--results.sprite-slot--fat .pond-life {
-  max-width: 260px;
-  height: 180px;
+  max-width: min(240px, 56vw);
+  height: clamp(110px, 20vh, 180px);
 }
 
-.sprite-slot--results .sprite-stage {
+.sprite-slot--results .sprite-stage,
+.sprite-slot--results .pond-life--fat .sprite-stage,
+.sprite-slot--results .sprite-stage--fat {
+  position: absolute;
   left: 50%;
-  bottom: 10px;
+  bottom: clamp(4px, 1vh, 10px);
+  width: auto;
+  height: auto;
+  max-width: 100%;
   transform: translateX(-50%);
 }
 
+.sprite-slot--results .sprite-stage__pad svg,
+.sprite-slot--results .sprite-stage__frog svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
 .results-hatch {
-  margin: 10px 0 0 !important;
   color: var(--text-dim);
   font-family: var(--font-mono);
   font-size: 12px;
@@ -523,12 +596,175 @@ body {
   letter-spacing: 0.04em;
 }
 
-#app.app--results .share-card {
-  margin-top: 8px;
+.credit-footer {
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: center;
+  line-height: 1.45;
 }
 
-#app.app--results .feedback-inline {
-  margin-top: 6px !important;
+#app.app--results .credit-footer,
+#app.app--results .results-hatch {
+  margin: 0 !important;
+}
+
+.results-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 24px !important;
+  padding-bottom: 12px;
+  text-align: center;
+}
+
+.results-foot .results-hatch,
+.results-foot-nav,
+.results-foot .credit-footer {
+  margin: 0 !important;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.35;
+}
+
+.results-foot-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0 0.35em;
+}
+
+.results-foot-nav .credit-link,
+.results-foot-nav .credit-link--btn {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+a.credit-link,
+#app button.credit-link,
+#app button.credit-link--btn {
+  color: #6fd99a;
+  font-family: var(--font-mono);
+  font-size: inherit;
+  font-weight: 700;
+  letter-spacing: inherit;
+  text-decoration: none;
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  min-height: 0;
+  width: auto;
+  cursor: pointer;
+}
+
+a.credit-link:hover,
+a.credit-link:focus-visible,
+#app button.credit-link:hover,
+#app button.credit-link:focus-visible,
+#app button.credit-link--btn:hover,
+#app button.credit-link--btn:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: #6fd99a;
+  outline: none;
+}
+
+.about-links {
+  margin: 10px 0 0 !important;
+  text-align: center;
+}
+
+#about-modal .px-modal__body p {
+  text-align: left;
+}
+
+#about-modal .about-links {
+  text-align: center;
+}
+
+.start-bottom .credit-footer {
+  margin-top: 14px !important;
+}
+
+#app.app--results .share-card {
+  margin: 0 !important;
+  gap: clamp(4px, 1vh, 8px);
+}
+
+#app.app--results .top-bar--results {
+  min-height: 40px;
+  padding: clamp(4px, 1vh, 8px) 10px;
+}
+
+/* Short laptop / landscape: tighten logo display + gaps */
+@media (max-height: 820px) {
+  .logo-wrap--results svg {
+    width: 138px; /* 23×6 */
+    height: auto;
+  }
+
+  .results {
+    --results-gap: clamp(6px, 1.5vh, 16px);
+  }
+
+  .results-day {
+    font-size: 14px;
+  }
+
+  .sprite-slot--results .pond-life,
+  .sprite-slot--results.sprite-slot--fat .pond-life {
+    max-width: min(180px, 42vw);
+    height: clamp(90px, 16vh, 130px);
+  }
+
+  #app.app--results .results-stats {
+    padding: 8px 8px 10px;
+  }
+
+  #app.app--results button.share-btn {
+    min-height: 44px;
+    font-size: 13px;
+  }
+}
+
+@media (max-height: 700px) {
+  .logo-wrap--results svg {
+    width: 115px; /* 23×5 */
+    height: auto;
+  }
+
+  .results {
+    --results-gap: clamp(4px, 1.2vh, 12px);
+  }
+
+  .results-day {
+    font-size: 12px;
+    letter-spacing: 0.16em;
+  }
+
+  .results-tile__tier {
+    font-size: 7px;
+  }
+
+  .sprite-slot--results .pond-life,
+  .sprite-slot--results.sprite-slot--fat .pond-life {
+    max-width: min(150px, 38vw);
+    height: clamp(80px, 14vh, 110px);
+  }
+
+  #app.app--results .top-bar--results {
+    min-height: 36px;
+    padding: 2px 8px;
+  }
 }
 
 #app button.icon-btn {
@@ -2273,17 +2509,36 @@ html.reduce-motion .tongue-lash {
     display: block;
     margin: 0;
     min-height: 100vh;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  /* Lock scroll only on the in-run game screen */
+  body.body--game {
     overflow: hidden;
+    height: 100vh;
   }
 
   #app {
     width: 100vw;
     max-width: none;
-    height: 100vh;
     min-height: 100vh;
+    height: auto;
     margin: 0;
     box-shadow: none;
+    overflow: visible;
+  }
+
+  body.body--game #app {
+    height: 100vh;
+    min-height: 100vh;
     overflow: hidden;
+  }
+
+  #app.app--results {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
   }
 
   .top-bar {
@@ -2344,7 +2599,18 @@ html.reduce-motion .tongue-lash {
     flex: 1 1 auto;
     min-height: 0;
     padding: 0;
+    overflow: visible;
+  }
+
+  body.body--game .pond {
     overflow: hidden;
+  }
+
+  #app.app--results .pond {
+    flex: 0 0 auto;
+    overflow: visible;
+    min-height: 0;
+    height: auto;
   }
 
   .pond::before,
@@ -2382,9 +2648,20 @@ html.reduce-motion .tongue-lash {
     align-items: center;
     justify-content: flex-start;
     width: 100%;
-    height: 100%;
+    min-height: 0;
+    height: auto;
     padding: 28px 24px 40px;
     box-sizing: border-box;
+  }
+
+  body.body--game .pond-flow {
+    height: 100%;
+  }
+
+  #app.app--results .pond-flow {
+    height: auto;
+    min-height: 0;
+    padding: 16px 24px 32px;
   }
 
   .pond-ui,
@@ -2459,44 +2736,17 @@ html.reduce-motion .tongue-lash {
     display: flex !important;
     width: 100% !important;
     max-width: 300px;
-    margin: 16px auto 8px !important;
-  }
-
-  #app.app--results .results-tile__box {
-    width: 64px;
-    height: 64px;
-  }
-
-  #app.app--results .results-tiles {
-    gap: 12px;
-  }
-
-  #app.app--results .results-score {
-    font-size: 72px;
-  }
-
-  #app.app--results .results-stats {
-    max-width: 400px;
-    padding: 14px 12px 16px;
-  }
-
-  #app.app--results .results-stat__v {
-    font-size: 32px;
+    margin: 0 auto !important;
   }
 
   #app.app--results .results-tile__mark {
-    font-size: 14px;
+    font-size: clamp(12px, 1.6vh, 14px);
     right: 3px;
     bottom: 1px;
   }
 
   #app.app--results .results-tile__tier {
-    font-size: 9px;
-  }
-
-  #app.app--results .logo-wrap--results svg {
-    width: 230px; /* 23×10 */
-    height: 90px; /* 9×10 */
+    font-size: clamp(8px, 1.1vh, 9px);
   }
 
   #app.app--results .pond-fauna {
@@ -2599,6 +2849,8 @@ body.body--start {
   background-color: #0b1622;
   background-image: none;
   align-items: stretch;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 #app.app--start {
@@ -2606,6 +2858,8 @@ body.body--start {
   width: 100%;
   min-height: 100vh;
   min-height: 100dvh;
+  height: auto;
+  overflow: visible;
   background: transparent;
 }
 
@@ -2618,7 +2872,8 @@ body.body--start {
   width: 100%;
   min-height: 100vh;
   min-height: 100dvh;
-  overflow: hidden;
+  height: auto;
+  overflow: visible;
   background: linear-gradient(
     to bottom,
     var(--sky) 0%,
