@@ -1,4 +1,52 @@
-/* Step 5 — mobile layout only. Full visual style is step 6. */
+/* Step 6a+b — colours, fonts, banded water, scanlines, HUD panels */
+
+:root {
+  --sky: #0b1622;
+  --water-line: #2a6b5a;
+  --water-1: #123f36;
+  --water-2: #0f362f;
+  --water-3: #0c2d27;
+  --water-4: #0a241f;
+  --water-5: #081c18;
+  --deep: #061411;
+  --text: #d7efe4;
+  --text-dim: #8fb8a8;
+  --line-num: #4f7a6c;
+  --frog: #6fd99a;
+  --firefly: #f2d24b;
+  --strike: #ff6b6b;
+  --strike-text: #ff8f8f;
+  --syntax-keyword: #ff8fab;
+  --syntax-number: #f2d24b;
+  --syntax-function: #7fd4ff;
+  --star: rgba(215, 239, 228, 0.35);
+
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-logo: "Silkscreen", "JetBrains Mono", monospace;
+
+  --sky-height: 96px;
+  --col-max: 420px;
+  --col-min: 390px;
+  --px: 4px; /* pixel step for clip-path corners */
+}
+
+/* 4px stair-stepped rectangle (SPEC §7) */
+.px-clip {
+  clip-path: polygon(
+    var(--px) 0%,
+    calc(100% - var(--px)) 0%,
+    calc(100% - var(--px)) var(--px),
+    100% var(--px),
+    100% calc(100% - var(--px)),
+    calc(100% - var(--px)) calc(100% - var(--px)),
+    calc(100% - var(--px)) 100%,
+    var(--px) 100%,
+    var(--px) calc(100% - var(--px)),
+    0% calc(100% - var(--px)),
+    0% var(--px),
+    var(--px) var(--px)
+  );
+}
 
 *,
 *::before,
@@ -17,23 +65,138 @@ body {
   justify-content: center;
   align-items: flex-start;
   min-height: 100vh;
-  /* Placeholder so the centered column reads on desktop; pond style comes in step 6 */
-  background: #e8e8e8;
-  font-family: system-ui, sans-serif;
+  color: var(--text);
+  font-family: var(--font-mono);
   font-size: 16px;
-  line-height: 1.4;
+  font-weight: 400;
+  line-height: 1.45;
+  /* Desktop: pond fills the rest around the game column */
+  background-color: var(--water-5);
+  background-image: linear-gradient(
+    to bottom,
+    var(--water-1) 0%,
+    var(--water-1) 18%,
+    var(--water-2) 18%,
+    var(--water-2) 36%,
+    var(--water-3) 36%,
+    var(--water-3) 54%,
+    var(--water-4) 54%,
+    var(--water-4) 72%,
+    var(--water-5) 72%,
+    var(--water-5) 100%
+  );
 }
 
 #app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
   width: 100%;
-  max-width: 420px;
+  max-width: var(--col-max);
   min-width: 0;
   min-height: 100vh;
-  padding: 16px;
-  background: #fff;
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--font-mono);
+  background: transparent;
 }
 
-/* Single-column stack */
+/* —— Sky strip (HUD) —— */
+.sky {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  min-height: var(--sky-height);
+  padding: 12px 12px 14px;
+  background-color: var(--sky);
+  border-bottom: 2px solid var(--water-line);
+  /* stars */
+  background-image:
+    radial-gradient(1px 1px at 12% 28%, var(--star), transparent),
+    radial-gradient(1px 1px at 28% 62%, var(--star), transparent),
+    radial-gradient(1.5px 1.5px at 47% 18%, var(--star), transparent),
+    radial-gradient(1px 1px at 63% 55%, var(--star), transparent),
+    radial-gradient(1px 1px at 78% 30%, var(--star), transparent),
+    radial-gradient(1.5px 1.5px at 88% 68%, var(--star), transparent),
+    radial-gradient(1px 1px at 8% 78%, var(--star), transparent),
+    radial-gradient(1px 1px at 52% 80%, var(--star), transparent);
+}
+
+.sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* scanlines: 1px light line every 3px @ ~3.5% */
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(215, 239, 228, 0.035) 0,
+    rgba(215, 239, 228, 0.035) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+.sky > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* —— Banded pond —— */
+.pond {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 14px 24px;
+  background-color: var(--water-1);
+  background-image: linear-gradient(
+    to bottom,
+    var(--water-1) 0%,
+    var(--water-1) 16%,
+    var(--water-2) 16%,
+    var(--water-2) 34%,
+    var(--water-3) 34%,
+    var(--water-3) 52%,
+    var(--water-4) 52%,
+    var(--water-4) 72%,
+    var(--water-5) 72%,
+    var(--water-5) 100%
+  );
+}
+
+/* —— Type —— */
+.logo,
+.logo-mark {
+  margin: 0;
+  color: var(--frog);
+  font-family: var(--font-logo);
+  font-weight: 400;
+  font-size: 22px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.label {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+}
+
+.tagline {
+  margin: 10px 0;
+  color: var(--text-dim);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.3em;
+  text-align: center;
+  text-transform: lowercase;
+}
+
 #app h1,
 #app h2,
 #app h3,
@@ -45,30 +208,86 @@ body {
   max-width: 100%;
 }
 
+#app h1 {
+  margin: 0 0 8px;
+  color: var(--frog);
+  font-family: var(--font-logo);
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+#app h2 {
+  margin: 8px 0;
+  color: var(--frog);
+  font-family: var(--font-mono);
+  font-size: 28px;
+  font-weight: 700;
+}
+
+#app h3 {
+  margin: 16px 0 8px;
+  color: var(--text-dim);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+}
+
+#app p {
+  margin: 8px 0;
+  color: var(--text);
+}
+
+#app em {
+  color: var(--text-dim);
+  font-style: normal;
+  letter-spacing: 0.08em;
+}
+
 #app label {
   display: block;
   margin-top: 12px;
   margin-bottom: 6px;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
 }
 
-/* 16px+ stops iPhone input zoom */
+#app strong {
+  color: var(--frog);
+  font-weight: 700;
+}
+
 #answer {
   display: block;
   width: 100%;
   min-height: 44px;
   padding: 10px 12px;
+  border: 2px solid var(--water-line);
+  background: var(--deep);
+  color: var(--text);
+  font-family: var(--font-mono);
   font-size: 16px;
   line-height: 1.25;
 }
 
-/* Tap targets ≥ 44px */
 #app button {
   display: block;
   width: 100%;
-  min-height: 44px;
+  min-height: 56px;
   margin-top: 12px;
   padding: 12px 16px;
-  font-size: 16px;
+  border: 3px solid var(--frog);
+  background: var(--deep);
+  color: var(--frog);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
   cursor: pointer;
 }
 
@@ -76,9 +295,10 @@ body {
   display: block;
   min-height: 1.25em;
   margin-top: 8px;
+  color: var(--text-dim);
+  font-size: 13px;
 }
 
-/* Code: no sideways scroll (content also capped at 35 chars/line) */
 #snippet,
 #share-preview {
   width: 100%;
@@ -89,30 +309,230 @@ body {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
   word-break: break-word;
-  font-family: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, monospace;
+  border: 1px solid var(--water-line);
+  background: var(--deep);
+  color: var(--text);
+  font-family: var(--font-mono);
   font-size: 14px;
   line-height: 1.45;
-  background: #f4f4f4;
 }
 
 #app code {
+  color: var(--frog);
   overflow-wrap: anywhere;
   word-break: break-word;
 }
 
-/* Comfortable on ~360px phones; desktop stays a 390–420px centered column */
+/* Empty sprite area (step 7) */
+.sprite-slot {
+  flex: 0 0 auto;
+  width: 100%;
+  min-height: 120px;
+  margin: 12px 0;
+}
+
+.fed-num {
+  color: var(--frog);
+  font-weight: 700;
+}
+
+.strike-num {
+  color: var(--strike-text);
+}
+
+/* —— Pixel panels (outer border + inner fill) —— */
+.px-panel {
+  position: relative;
+  display: block;
+}
+
+.px-panel__border,
+.px-panel__fill {
+  clip-path: polygon(
+    var(--px) 0%,
+    calc(100% - var(--px)) 0%,
+    calc(100% - var(--px)) var(--px),
+    100% var(--px),
+    100% calc(100% - var(--px)),
+    calc(100% - var(--px)) calc(100% - var(--px)),
+    calc(100% - var(--px)) 100%,
+    var(--px) 100%,
+    var(--px) calc(100% - var(--px)),
+    0% calc(100% - var(--px)),
+    0% var(--px),
+    var(--px) var(--px)
+  );
+}
+
+.px-panel__border {
+  position: absolute;
+  inset: 0;
+  background: var(--water-line);
+  pointer-events: none;
+}
+
+.px-panel__fill {
+  position: relative;
+  z-index: 1;
+  margin: 2px;
+  background: var(--deep);
+}
+
+.px-panel--hud {
+  flex: 0 0 auto;
+  width: 78px;
+}
+
+.px-panel--hud .px-panel__fill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 58px;
+  padding: 8px 6px 10px;
+  text-align: center;
+}
+
+.panel-label {
+  margin: 0 0 4px !important;
+  color: var(--text-dim);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+}
+
+.panel-value {
+  margin: 0 !important;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+.panel-value--fed {
+  color: var(--frog);
+}
+
+.panel-value--time {
+  color: var(--firefly);
+}
+
+/* —— Top HUD row —— */
+.hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.hud-center {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.hud-bug-label {
+  margin: 0 !important;
+  color: var(--text-dim);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* —— Progress / strike squares —— */
+.progress,
+.strikes-sqs {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sq {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--water-line);
+  background: var(--deep);
+  color: var(--deep);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.sq--fed {
+  border-color: var(--frog);
+  background: var(--frog);
+  color: var(--deep);
+}
+
+.sq--esc {
+  border-color: var(--strike-text);
+  background: var(--strike-text);
+  color: var(--deep);
+}
+
+.sq--current {
+  border-color: var(--firefly);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgba(242, 210, 75, 0.25);
+}
+
+.sq--empty {
+  border-color: var(--water-line);
+  background: rgba(6, 20, 17, 0.65);
+}
+
+.sq--strike {
+  width: 14px;
+  height: 14px;
+  border-color: var(--water-line);
+  background: rgba(6, 20, 17, 0.75);
+}
+
+.sq--strike-on {
+  border-color: var(--strike-text);
+  background: var(--strike-text);
+}
+
+/* —— Strikes row (below sky) —— */
+.strikes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 0 8px;
+}
+
+.strikes-label {
+  color: var(--text-dim);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+}
+
 @media (min-width: 390px) {
   #app {
-    width: 390px;
-    max-width: 420px;
+    width: var(--col-min);
+    max-width: var(--col-max);
     min-height: auto;
     margin: 24px 0;
-    border: 1px solid #ccc;
+    box-shadow: 0 0 0 1px rgba(42, 107, 90, 0.35);
   }
 }
 
 @media (min-width: 421px) {
   #app {
-    width: 420px;
+    width: var(--col-max);
   }
 }

@@ -211,23 +211,100 @@
     render();
   }
 
-  function hudLine() {
-    const fed = marks.filter(function (m) {
+  function fedCount() {
+    return marks.filter(function (m) {
       return m === "fed";
     }).length;
+  }
+
+  /** Outer border + inner fill, both pixel-clipped (SPEC §7). */
+  function pixelPanel(innerHtml, extraClass) {
     return (
-      "<p>Bugs fed: " +
-      fed +
-      "/5 · Bug " +
-      (bugIndex + 1) +
-      " of 5 · Strikes: " +
-      strikes +
-      "/" +
-      MAX_STRIKES +
-      " · Time: <span id=\"timer\">" +
-      formatTime(elapsedSeconds()) +
-      "</span></p>"
+      '<div class="px-panel' +
+      (extraClass ? " " + extraClass : "") +
+      '">' +
+      '<div class="px-panel__border"></div>' +
+      '<div class="px-panel__fill">' +
+      innerHtml +
+      "</div></div>"
     );
+  }
+
+  function progressSquares() {
+    var html = '<div class="progress" aria-label="Bug progress">';
+    for (var i = 0; i < BUGS_PER_DAY; i++) {
+      var cls = "sq";
+      var mark = marks[i];
+      if (mark === "fed") cls += " sq--fed";
+      else if (mark === "esc") cls += " sq--esc";
+      else if (i === bugIndex && phase !== "results") cls += " sq--current";
+      else cls += " sq--empty";
+
+      var glyph = "";
+      if (mark === "fed") glyph = "✓";
+      else if (mark === "esc") glyph = "✕";
+
+      html += '<span class="' + cls + '">' + glyph + "</span>";
+    }
+    html += "</div>";
+    return html;
+  }
+
+  function hudBar() {
+    var bugsInner =
+      '<p class="panel-label">Bugs</p>' +
+      '<p class="panel-value panel-value--fed">' +
+      fedCount() +
+      "/5</p>";
+    var timeInner =
+      '<p class="panel-label">Time</p>' +
+      '<p class="panel-value panel-value--time" id="timer">' +
+      formatTime(elapsedSeconds()) +
+      "</p>";
+
+    return (
+      '<div class="hud">' +
+      pixelPanel(bugsInner, "px-panel--hud") +
+      '<div class="hud-center">' +
+      progressSquares() +
+      '<p class="hud-bug-label">Bug ' +
+      (bugIndex + 1) +
+      " of 5</p>" +
+      "</div>" +
+      pixelPanel(timeInner, "px-panel--hud") +
+      "</div>"
+    );
+  }
+
+  function strikesRow() {
+    var html =
+      '<div class="strikes" aria-label="Strikes">' +
+      '<span class="strikes-label">Strikes</span>' +
+      '<div class="strikes-sqs">';
+    for (var i = 0; i < MAX_STRIKES; i++) {
+      html +=
+        '<span class="sq sq--strike' +
+        (i < strikes ? " sq--strike-on" : "") +
+        '"></span>';
+    }
+    html += "</div></div>";
+    return html;
+  }
+
+  function shell(skyInner, pondInner) {
+    return (
+      storageBanner() +
+      '<div class="sky">' +
+      skyInner +
+      "</div>" +
+      '<div class="pond">' +
+      pondInner +
+      "</div>"
+    );
+  }
+
+  function spriteSlot() {
+    return '<div class="sprite-slot" aria-hidden="true"></div>';
   }
 
   function siteUrl() {
@@ -274,24 +351,27 @@
   function renderPlaying() {
     const puzzle = puzzles[bugIndex];
 
-    app.innerHTML =
-      storageBanner() +
-      "<h1>Dbug #" +
-      (dayIndex + 1) +
-      "</h1>" +
-      (resumed ? "<p><em>Resumed your run.</em></p>" : "") +
-      hudLine() +
-      "<p>Tier: " +
-      escapeHtml(puzzle.tier) +
-      "</p>" +
-      '<pre id="snippet">' +
-      escapeHtml(puzzle.code) +
-      "</pre>" +
-      '<label for="answer">Your answer</label>' +
-      '<input id="answer" type="text" inputmode="text" enterkeyhint="done" ' +
-      'autocomplete="off" autocapitalize="off" autocorrect="off" ' +
-      'spellcheck="false" autofocus>' +
-      '<button id="submit" type="button">Feed Dbug</button>';
+    app.innerHTML = shell(
+      hudBar(),
+      strikesRow() +
+        (resumed ? "<p><em>Resumed your run.</em></p>" : "") +
+        '<p class="tagline">· dbug ran this. what came out? ·</p>' +
+        "<p>Tier: " +
+        escapeHtml(puzzle.tier) +
+        "</p>" +
+        '<pre id="snippet">' +
+        escapeHtml(puzzle.code) +
+        "</pre>" +
+        spriteSlot() +
+        '<label for="answer">Your answer</label>' +
+        '<input id="answer" type="text" inputmode="text" enterkeyhint="done" ' +
+        'autocomplete="off" autocapitalize="off" autocorrect="off" ' +
+        'spellcheck="false" autofocus>' +
+        '<button id="submit" type="button">Feed Dbug ▶</button>' +
+        '<p class="tagline">dbug #' +
+        (dayIndex + 1) +
+        "</p>"
+    );
 
     const input = document.getElementById("answer");
     const submit = document.getElementById("submit");
@@ -328,28 +408,27 @@
     const puzzle = puzzles[bugIndex];
     const outcome = lastCorrect
       ? "<p><strong>Fed!</strong></p>"
-      : "<p><strong>Bug escaped.</strong></p>";
+      : '<p><strong style="color:var(--strike-text)">Bug escaped.</strong></p>';
 
-    app.innerHTML =
-      storageBanner() +
-      "<h1>Dbug #" +
-      (dayIndex + 1) +
-      "</h1>" +
-      (resumed ? "<p><em>Resumed your run.</em></p>" : "") +
-      hudLine() +
-      outcome +
-      "<p>You: <code>" +
-      escapeHtml(lastGuess) +
-      "</code>" +
-      (lastCorrect ? "" : " (wrong)") +
-      "</p>" +
-      "<p>Answer: <code>" +
-      escapeHtml(puzzle.answer) +
-      "</code></p>" +
-      "<p><strong>Why:</strong> " +
-      escapeHtml(puzzle.explanation) +
-      "</p>" +
-      '<button id="next" type="button">Next bug</button>';
+    app.innerHTML = shell(
+      hudBar(),
+      strikesRow() +
+        (resumed ? "<p><em>Resumed your run.</em></p>" : "") +
+        outcome +
+        "<p>You: <code>" +
+        escapeHtml(lastGuess) +
+        "</code>" +
+        (lastCorrect ? "" : " (wrong)") +
+        "</p>" +
+        "<p>Answer: <code>" +
+        escapeHtml(puzzle.answer) +
+        "</code></p>" +
+        "<p><strong>Why:</strong> " +
+        escapeHtml(puzzle.explanation) +
+        "</p>" +
+        spriteSlot() +
+        '<button id="next" type="button">Next bug ▶</button>'
+    );
 
     document.getElementById("next").addEventListener("click", nextBug);
   }
@@ -372,9 +451,7 @@
   }
 
   function renderResults() {
-    const fed = marks.filter(function (m) {
-      return m === "fed";
-    }).length;
+    const fed = fedCount();
     const markLine = marks
       .map(function (m) {
         return m === "fed" ? "✓" : "✕";
@@ -382,40 +459,35 @@
       .join(" ");
     const share = buildShareText();
 
-    app.innerHTML =
-      storageBanner() +
-      "<h1>Dbug #" +
-      (dayIndex + 1) +
-      "</h1>" +
+    app.innerHTML = shell(
+      '<p class="logo">DBUG #' + (dayIndex + 1) + "</p>",
       (alreadyPlayed
         ? "<p><em>Already played today — showing your result.</em></p>"
         : "") +
-      "<h2>Bugs eaten: " +
-      fed +
-      " / 5</h2>" +
-      "<p>" +
-      markLine +
-      "</p>" +
-      "<p>Time: " +
-      formatTime(elapsedSeconds()) +
-      "</p>" +
-      "<p>Streak: " +
-      streak +
-      "</p>" +
-      "<p>Strikes: " +
-      strikes +
-      "/" +
-      MAX_STRIKES +
-      "</p>" +
-      "<h3>Share</h3>" +
-      '<pre id="share-preview">' +
-      escapeHtml(share) +
-      "</pre>" +
-      '<button id="copy" type="button">Copy result</button>' +
-      '<span id="copy-status"></span>' +
-      "<p>Run over. New bugs tomorrow (Dbug #" +
-      (dayIndex + 2) +
-      ").</p>";
+        '<p class="label">Bugs eaten</p>' +
+        "<h2>" +
+        fed +
+        " / 5</h2>" +
+        "<p>" +
+        markLine +
+        "</p>" +
+        spriteSlot() +
+        "<p>Time: " +
+        formatTime(elapsedSeconds()) +
+        " · Streak: " +
+        streak +
+        ' · Strikes: <span class="strike-num">' +
+        strikes +
+        "</span></p>" +
+        '<pre id="share-preview">' +
+        escapeHtml(share) +
+        "</pre>" +
+        '<button id="copy" type="button">Copy result</button>' +
+        '<span id="copy-status"></span>' +
+        '<p class="tagline">new bugs hatch tomorrow · dbug #' +
+        (dayIndex + 2) +
+        "</p>"
+    );
 
     document.getElementById("copy").addEventListener("click", function () {
       copyShareText(share);
