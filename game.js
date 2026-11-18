@@ -1,6 +1,7 @@
 (function () {
   const MAX_STRIKES = 3;
   const BUGS_PER_DAY = 5;
+  const STORAGE_KEY = "dbug:v1";
 
   const app = document.getElementById("app");
 
@@ -12,6 +13,10 @@
   let phase = "playing"; // playing | reveal | results
   let lastCorrect = false;
   let lastGuess = "";
+  let streak = 0;
+  let storageError = false;
+  let resumed = false;
+  let alreadyPlayed = false;
 
   let runStartedAt = 0;
   let finalElapsedSec = null; // set when the run ends
@@ -62,6 +67,66 @@
       .replace(/"/g, "&quot;");
   }
 
+  function defaultStorage() {
+    return {
+      lastPlayedDay: null,
+      lastResult: null,
+      streak: 0,
+      inProgress: null,
+    };
+  }
+
+  function sameDay(a, b) {
+    return Number(a) === Number(b);
+  }
+
+  function readStorage() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultStorage();
+      const data = JSON.parse(raw);
+      return Object.assign(defaultStorage(), data);
+    } catch (e) {
+      storageError = true;
+      return defaultStorage();
+    }
+  }
+
+  function writeStorage(data) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      const check = localStorage.getItem(STORAGE_KEY);
+      if (!check) storageError = true;
+    } catch (e) {
+      storageError = true;
+    }
+  }
+
+  function updateStorage(patch) {
+    const cur = readStorage();
+    writeStorage(Object.assign({}, cur, patch));
+  }
+
+  function storageBanner() {
+    if (!storageError) return "";
+    return (
+      "<p><strong>Warning:</strong> this browser blocked saving progress. " +
+      "Use Chrome/Safari at <code>http://localhost:8000</code> " +
+      "(not a preview pane, and not 127.0.0.1 if you started on localhost).</p>"
+    );
+  }
+
+  function strikesFromMarks(markList) {
+    var esc = 0;
+    for (var i = 0; i < markList.length; i++) {
+      if (markList[i] === "esc") {
+        esc += 1;
+        if (esc >= MAX_STRIKES) return MAX_STRIKES;
+      }
+    }
+    return esc;
+  }
+
   function elapsedSeconds() {
     if (finalElapsedSec !== null) return finalElapsedSec;
     return Math.max(0, Math.floor((Date.now() - runStartedAt) / 1000));
@@ -74,14 +139,18 @@
     return m + ":" + String(s).padStart(2, "0");
   }
 
-  function startTimer() {
-    runStartedAt = Date.now();
+  function startTimer(fromSec) {
+    var base = fromSec || 0;
+    runStartedAt = Date.now() - base * 1000;
     finalElapsedSec = null;
     if (timerInterval) clearInterval(timerInterval);
     timerInterval = setInterval(function () {
       const el = document.getElementById("timer");
       if (el) el.textContent = formatTime(elapsedSeconds());
-    }, 250);
+      if (phase === "playing" || phase === "reveal") {
+        saveInProgress();
+      }
+    }, 1000);
   }
 
   function stopTimer() {
@@ -90,6 +159,56 @@
       clearInterval(timerInterval);
       timerInterval = null;
     }
+  }
+
+  function saveInProgress() {
+    updateStorage({
+      inProgress: {
+        day: dayIndex,
+        index: bugIndex,
+        strikes: strikes,
+        marks: marks.slice(),
+        elapsed: elapsedSeconds(),
+        phase: phase,
+        lastGuess: lastGuess,
+        lastCorrect: lastCorrect,
+      },
+    });
+  }
+
+  function clearInProgress() {
+    updateStorage({ inProgress: null });
+  }
+
+  function finishRun() {
+    stopTimer();
+    while (marks.length < BUGS_PER_DAY) {
+      marks.push("esc");
+    }
+
+    var fed = marks.filter(function (m) {
+      return m === "fed";
+    }).length;
+    var time = elapsedSeconds();
+
+    var store = readStorage();
+    var nextStreak = 1;
+    if (store.lastPlayedDay === dayIndex - 1) {
+      nextStreak = (store.streak || 0) + 1;
+    } else if (store.lastPlayedDay === dayIndex && store.streak) {
+      nextStreak = store.streak;
+    }
+
+    streak = nextStreak;
+    writeStorage({
+      lastPlayedDay: dayIndex,
+      lastResult: { fed: fed, marks: marks.slice(), time: time },
+      streak: nextStreak,
+      inProgress: null,
+    });
+
+    phase = "results";
+    render();
   }
 
   function hudLine() {
@@ -156,9 +275,11 @@
     const puzzle = puzzles[bugIndex];
 
     app.innerHTML =
+      storageBanner() +
       "<h1>Dbug #" +
       (dayIndex + 1) +
       "</h1>" +
+      (resumed ? "<p><em>Resumed your run.</em></p>" : "") +
       hudLine() +
       "<p>Tier: " +
       escapeHtml(puzzle.tier) +
@@ -199,6 +320,7 @@
     }
 
     phase = "reveal";
+    saveInProgress();
     render();
   }
 
@@ -209,9 +331,11 @@
       : "<p><strong>Bug escaped.</strong></p>";
 
     app.innerHTML =
+      storageBanner() +
       "<h1>Dbug #" +
       (dayIndex + 1) +
       "</h1>" +
+      (resumed ? "<p><em>Resumed your run.</em></p>" : "") +
       hudLine() +
       outcome +
       "<p>You: <code>" +
@@ -235,17 +359,15 @@
       strikes >= MAX_STRIKES || marks.length >= BUGS_PER_DAY;
 
     if (runOver) {
-      while (marks.length < BUGS_PER_DAY) {
-        marks.push("esc");
-      }
-      stopTimer();
-      phase = "results";
-      render();
+      finishRun();
       return;
     }
 
     bugIndex += 1;
     phase = "playing";
+    lastGuess = "";
+    lastCorrect = false;
+    saveInProgress();
     render();
   }
 
@@ -261,9 +383,13 @@
     const share = buildShareText();
 
     app.innerHTML =
+      storageBanner() +
       "<h1>Dbug #" +
       (dayIndex + 1) +
       "</h1>" +
+      (alreadyPlayed
+        ? "<p><em>Already played today — showing your result.</em></p>"
+        : "") +
       "<h2>Bugs eaten: " +
       fed +
       " / 5</h2>" +
@@ -273,18 +399,23 @@
       "<p>Time: " +
       formatTime(elapsedSeconds()) +
       "</p>" +
+      "<p>Streak: " +
+      streak +
+      "</p>" +
       "<p>Strikes: " +
       strikes +
       "/" +
       MAX_STRIKES +
       "</p>" +
       "<h3>Share</h3>" +
-      "<pre id=\"share-preview\">" +
+      '<pre id="share-preview">' +
       escapeHtml(share) +
       "</pre>" +
       '<button id="copy" type="button">Copy result</button>' +
       ' <span id="copy-status"></span>' +
-      "<p>Run over. Come back tomorrow for new bugs.</p>";
+      "<p>Run over. New bugs tomorrow (Dbug #" +
+      (dayIndex + 2) +
+      ").</p>";
 
     document.getElementById("copy").addEventListener("click", function () {
       copyShareText(share);
@@ -330,6 +461,58 @@
     return worked;
   }
 
+  function loadFinishedResult(store) {
+    var result = store.lastResult;
+    marks = result.marks.slice();
+    finalElapsedSec = result.time;
+    strikes = strikesFromMarks(marks);
+    streak = store.streak || 0;
+    phase = "results";
+    alreadyPlayed = true;
+    resumed = false;
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+    render();
+  }
+
+  function resumeInProgress(ip) {
+    bugIndex = Number(ip.index) || 0;
+    strikes = Number(ip.strikes) || 0;
+    marks = Array.isArray(ip.marks) ? ip.marks.slice() : [];
+    lastGuess = ip.lastGuess || "";
+    lastCorrect = !!ip.lastCorrect;
+    phase = ip.phase === "reveal" ? "reveal" : "playing";
+    streak = readStorage().streak || 0;
+    resumed = true;
+    alreadyPlayed = false;
+    startTimer(Number(ip.elapsed) || 0);
+    saveInProgress();
+    render();
+  }
+
+  function beginNewRun() {
+    bugIndex = 0;
+    strikes = 0;
+    marks = [];
+    lastGuess = "";
+    lastCorrect = false;
+    phase = "playing";
+    streak = readStorage().streak || 0;
+    resumed = false;
+    alreadyPlayed = false;
+    startTimer(0);
+    saveInProgress();
+    render();
+  }
+
+  function persistElapsedOnHide() {
+    if (phase === "playing" || phase === "reveal") {
+      saveInProgress();
+    }
+  }
+
   async function start() {
     try {
       const res = await fetch("puzzles.json");
@@ -344,12 +527,33 @@
         throw new Error("Today's set must have exactly 5 puzzles");
       }
 
-      bugIndex = 0;
-      strikes = 0;
-      marks = [];
-      phase = "playing";
-      startTimer();
-      render();
+      const store = readStorage();
+      const ip = store.inProgress;
+
+      // Stale in-progress from another day — drop it.
+      // Use sameDay() so day 0 is handled correctly.
+      if (ip && !sameDay(ip.day, dayIndex)) {
+        clearInProgress();
+      }
+
+      const fresh = readStorage();
+      const finishedToday =
+        fresh.lastResult && sameDay(fresh.lastPlayedDay, dayIndex);
+      const resumeToday =
+        fresh.inProgress && sameDay(fresh.inProgress.day, dayIndex);
+
+      if (finishedToday) {
+        loadFinishedResult(fresh);
+      } else if (resumeToday) {
+        resumeInProgress(fresh.inProgress);
+      } else {
+        beginNewRun();
+      }
+
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "hidden") persistElapsedOnHide();
+      });
+      window.addEventListener("pagehide", persistElapsedOnHide);
     } catch (err) {
       app.innerHTML =
         "<p>Could not start game: " +
