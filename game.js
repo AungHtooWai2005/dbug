@@ -1666,14 +1666,14 @@
       else DbugSound.playWrong();
     }
     if (typeof DbugSprites === "undefined") return;
-    if (isCorrect) {
+    if (isCorrect === true) {
       DbugSprites.playCorrectFx({ bugIndex: bugIndex });
-    } else {
-      // Explicit miss path — never call playCorrectFx here
-      DbugSprites.playWrongFx(app, {
-        strikeIndex: Math.max(0, strikes - 1),
-      });
+      return;
     }
+    // Miss: playWrongFx only — must not create tongue beams
+    DbugSprites.playWrongFx(app, {
+      strikeIndex: Math.max(0, strikes - 1),
+    });
   }
 
   function siteUrl() {

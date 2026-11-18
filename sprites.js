@@ -1839,12 +1839,12 @@
   }
 
   /**
-   * Wrong / MISS — must never look like a catch:
-   * dodge + red flash → short tongue (80%, empty) → sad + escape + MISS.
+   * Wrong / MISS — NO tongue beam, NO tongue1/tongue2 mouth frames.
+   * Dodge → escape → sad face + MISS pop + strike flash + shake.
    */
   function playWrongFx(rootEl, opts) {
     opts = opts || {};
-    clearFxTimers();
+    clearFxTimers(); // also strips any leftover .tongue-beam nodes
     pauseIdle();
     clearEyeLock();
     startEyeTracking();
@@ -1859,20 +1859,19 @@
     var kind = bug
       ? bug.getAttribute("data-bug-type") || "beetle"
       : "beetle";
-    var aimPoint = bug ? bugCenter(bug) : null;
     var dodgeDir = Math.random() < 0.5 ? -1 : 1;
+
+    // Hard rule: miss never creates a tongue beam or tongue mouth sprite
+    if (frog) {
+      frog.classList.remove("frog--squish", "frog--flinch", "frog--gulp");
+      setFrogMood(frog, "sad");
+    }
 
     if (prefersReducedMotion()) {
       if (bug) bug.classList.add("pond-bug--gone");
-      if (frog) setFrogMood(frog, "sad");
       flashStrike(strikeIndex);
       spawnMissPop(bug || frog);
       return;
-    }
-
-    if (frog) {
-      frog.classList.remove("frog--squish", "frog--flinch", "frog--gulp");
-      setFrogMood(frog, "happy");
     }
 
     var shakeRoot = rootEl || document.getElementById("app");
@@ -1887,8 +1886,9 @@
     }
 
     flashStrike(strikeIndex);
+    spawnMissPop(bug || frog);
 
-    // 0ms — bug jerks aside + red flash BEFORE the tongue arrives
+    // Bug jerks aside + red flash, then escapes — tongue never fires
     if (bug) {
       bug.classList.remove(
         "pond-bug--caught",
@@ -1900,49 +1900,27 @@
       bug.classList.add("pond-bug--dodge");
     }
 
-    var beam = null;
+    if (frog) frog.classList.add("frog--flinch");
 
-    // ~100ms — tongue to where the bug WAS (80% reach); never touches it
     fxLater(function () {
       if (myToken !== fxToken) return;
-      if (frog) setFrogMood(frog, "tongue1");
-      if (frog && aimPoint) {
-        beam = createTongueBeam(mouthPoint(frog), aimPoint, { reach: 0.8 });
-        beam.el.classList.add("tongue-beam--extend", "tongue-beam--miss");
-        beam.el.style.transform =
-          "rotate(" + beam.angle + "deg) scaleX(1)";
-      }
-      spawnMissPop(bug || frog);
-    }, 100);
-
-    // ~280ms — retract EMPTY; escape; sad face
-    fxLater(function () {
-      if (myToken !== fxToken) return;
-      if (frog) {
-        setFrogMood(frog, "sad");
-        frog.classList.add("frog--flinch");
-      }
-      if (beam && beam.el) {
-        beam.el.classList.remove("tongue-beam--extend");
-        beam.el.classList.add("tongue-beam--retract");
-        beam.el.style.transform =
-          "rotate(" + beam.angle + "deg) scaleX(0)";
-      }
       if (bug) {
         bug.classList.remove("pond-bug--dodge");
         bug.classList.add("pond-bug--escape", "pond-bug--escape-" + kind);
       }
-    }, 280);
+      if (frog) {
+        setFrogMood(frog, "sad"); // stay sad — never tongue1/tongue2
+      }
+    }, 110);
 
     fxLater(function () {
       if (myToken !== fxToken) return;
-      removeTongue(beam);
       if (frog) frog.classList.remove("frog--flinch", "frog--squish");
       if (bug) {
         bug.classList.add("pond-bug--gone");
         bug.style.animationPlayState = "";
       }
-    }, 720);
+    }, 650);
 
     if (card) {
       card.classList.remove("code-shake");
