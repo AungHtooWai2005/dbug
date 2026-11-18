@@ -288,6 +288,26 @@ body.body--game #app {
   display: none !important;
 }
 
+.debug-hud {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  width: 100%;
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border: 2px solid var(--firefly);
+  background: rgba(6, 20, 17, 0.92);
+  color: var(--firefly);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  white-space: pre-wrap;
+  word-break: break-word;
+  box-sizing: border-box;
+}
+
 /* —— Results scoreboard column —— */
 body.body--results {
   overflow-x: hidden;
@@ -1641,6 +1661,65 @@ a.credit-link:focus-visible,
   animation: bug-zigzag 480ms cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
 }
 
+/* Miss: sideways jerk + red flash before tongue arrives */
+.pond-bug--dodge {
+  animation: bug-dodge 100ms ease-out forwards !important;
+  filter: brightness(1.15) sepia(1) saturate(8) hue-rotate(-50deg);
+  z-index: 8;
+  pointer-events: none;
+}
+
+@keyframes bug-dodge {
+  0% {
+    transform: translate(0, 0);
+    filter: none;
+  }
+  40% {
+    filter: brightness(1.3) sepia(1) saturate(10) hue-rotate(-50deg);
+  }
+  100% {
+    transform: translate(var(--dodge-x, 34px), -6px);
+    filter: brightness(1.1) sepia(1) saturate(6) hue-rotate(-40deg);
+  }
+}
+
+.miss-pop {
+  position: absolute;
+  z-index: 12;
+  margin-left: -40px;
+  color: var(--strike-text);
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  pointer-events: none;
+  animation: miss-pop-fade 650ms ease-out forwards;
+  text-shadow: 0 0 8px rgba(255, 107, 107, 0.45);
+}
+
+@keyframes miss-pop-fade {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.9);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-18px) scale(1);
+  }
+}
+
+#app.screen-shake {
+  animation: screen-shake 200ms linear;
+}
+
+.tongue-beam--miss {
+  opacity: 0.92;
+}
+
 .pond-bug--escape-ant {
   animation: escape-ant 520ms ease-in forwards !important;
 }
@@ -2150,6 +2229,8 @@ html.reduce-motion .gnat {
   html.reduce-motion .pond-bug--eaten,
 html.reduce-motion .pond-bug--flee,
 html.reduce-motion .pond-bug--zigzag,
+html.reduce-motion .pond-bug--dodge,
+html.reduce-motion .miss-pop,
 html.reduce-motion .pond-bug--escape,
 html.reduce-motion .pond-bug--escape-ant,
 html.reduce-motion .pond-bug--escape-beetle,

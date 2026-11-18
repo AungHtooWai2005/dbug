@@ -1263,10 +1263,17 @@
     bug.style.animationPlayState = "paused";
   }
 
-  /** Pixel tongue: rotate + scaleX from mouth to target (fixed coords). */
-  function createTongueBeam(from, to) {
-    var dx = to.x - from.x;
-    var dy = to.y - from.y;
+  /**
+   * Pixel tongue: rotate + scaleX from mouth toward target (fixed coords).
+   * @param {{reach?: number}} [opts] reach 0–1 (miss uses ~0.8 so tip never touches)
+   */
+  function createTongueBeam(from, to, opts) {
+    opts = opts || {};
+    var reach = opts.reach != null ? opts.reach : 1;
+    if (reach < 0) reach = 0;
+    if (reach > 1) reach = 1;
+    var dx = (to.x - from.x) * reach;
+    var dy = (to.y - from.y) * reach;
     var len = Math.max(8, Math.sqrt(dx * dx + dy * dy));
     var angle = (Math.atan2(dy, dx) * 180) / Math.PI;
     var host = document.getElementById("app") || document.body;
@@ -1281,7 +1288,15 @@
       '<div class="tongue-beam__tip"></div>';
     host.appendChild(el);
     void el.offsetWidth;
-    return { el: el, len: len, angle: angle, from: from, to: to };
+    return {
+      el: el,
+      len: len,
+      angle: angle,
+      from: from,
+      to: { x: from.x + dx, y: from.y + dy },
+      aim: to,
+      reach: reach,
+    };
   }
 
   function removeTongue(beam) {
@@ -1803,9 +1818,29 @@
     }, 420);
   }
 
+  function spawnMissPop(nearEl) {
+    var host = document.querySelector(".pond") || document.body;
+    var el = document.createElement("div");
+    el.className = "miss-pop";
+    el.textContent = "M I S S";
+    host.appendChild(el);
+    if (nearEl && nearEl.getBoundingClientRect && host.getBoundingClientRect) {
+      var hr = host.getBoundingClientRect();
+      var ar = nearEl.getBoundingClientRect();
+      el.style.left = ar.left + ar.width / 2 - hr.left + "px";
+      el.style.top = ar.top - hr.top - 8 + "px";
+    } else {
+      el.style.left = "50%";
+      el.style.top = "36%";
+    }
+    setTimeout(function () {
+      if (el.parentNode) el.parentNode.removeChild(el);
+    }, 700);
+  }
+
   /**
-   * Wrong: tongue shoots and misses — bug dodges, escapes in its style,
-   * tongue retracts empty, sad frog + code shake + strike flash.
+   * Wrong / MISS — must never look like a catch:
+   * dodge + red flash → short tongue (80%, empty) → sad + escape + MISS.
    */
   function playWrongFx(rootEl, opts) {
     opts = opts || {};
@@ -1819,54 +1854,73 @@
     var card =
       document.getElementById("snippet") ||
       document.querySelector(".code-card");
-    var scale = frog
-      ? parseInt(frog.getAttribute("data-scale"), 10) || 6
-      : 6;
     var strikeIndex =
       opts.strikeIndex != null ? opts.strikeIndex : 0;
     var kind = bug
       ? bug.getAttribute("data-bug-type") || "beetle"
       : "beetle";
+    var aimPoint = bug ? bugCenter(bug) : null;
+    var dodgeDir = Math.random() < 0.5 ? -1 : 1;
 
     if (prefersReducedMotion()) {
       if (bug) bug.classList.add("pond-bug--gone");
-      if (frog) {
-        setFrogMood(frog, "sad");
-      }
+      if (frog) setFrogMood(frog, "sad");
       flashStrike(strikeIndex);
+      spawnMissPop(bug || frog);
       return;
     }
 
     if (frog) {
       frog.classList.remove("frog--squish", "frog--flinch", "frog--gulp");
-      void frog.offsetWidth;
-      frog.classList.add("frog--squish");
       setFrogMood(frog, "happy");
+    }
+
+    var shakeRoot = rootEl || document.getElementById("app");
+    if (shakeRoot) {
+      shakeRoot.classList.remove("screen-shake");
+      void shakeRoot.offsetWidth;
+      shakeRoot.classList.add("screen-shake");
+      fxLater(function () {
+        if (myToken !== fxToken) return;
+        shakeRoot.classList.remove("screen-shake");
+      }, 220);
+    }
+
+    flashStrike(strikeIndex);
+
+    // 0ms — bug jerks aside + red flash BEFORE the tongue arrives
+    if (bug) {
+      bug.classList.remove(
+        "pond-bug--caught",
+        "pond-bug--frozen",
+        "pond-bug--reel"
+      );
+      bug.style.animationPlayState = "paused";
+      bug.style.setProperty("--dodge-x", dodgeDir * 34 + "px");
+      bug.classList.add("pond-bug--dodge");
     }
 
     var beam = null;
 
+    // ~100ms — tongue to where the bug WAS (80% reach); never touches it
     fxLater(function () {
       if (myToken !== fxToken) return;
-      if (frog) {
-        frog.classList.remove("frog--squish");
-        setFrogMood(frog, "tongue1");
-      }
-      if (frog && bug) {
-        // Aim at bug — miss path never freezes or reels it in
-        beam = createTongueBeam(mouthPoint(frog), bugCenter(bug));
-        beam.el.classList.add("tongue-beam--extend");
+      if (frog) setFrogMood(frog, "tongue1");
+      if (frog && aimPoint) {
+        beam = createTongueBeam(mouthPoint(frog), aimPoint, { reach: 0.8 });
+        beam.el.classList.add("tongue-beam--extend", "tongue-beam--miss");
         beam.el.style.transform =
           "rotate(" + beam.angle + "deg) scaleX(1)";
       }
-    }, 80);
+      spawnMissPop(bug || frog);
+    }, 100);
 
-    // Bug dodges at the last moment; tongue retracts empty (no catch/gulp)
+    // ~280ms — retract EMPTY; escape; sad face
     fxLater(function () {
       if (myToken !== fxToken) return;
-      if (bug) {
-        bug.classList.remove("pond-bug--caught", "pond-bug--frozen");
-        bug.classList.add("pond-bug--escape", "pond-bug--escape-" + kind);
+      if (frog) {
+        setFrogMood(frog, "sad");
+        frog.classList.add("frog--flinch");
       }
       if (beam && beam.el) {
         beam.el.classList.remove("tongue-beam--extend");
@@ -1874,18 +1928,21 @@
         beam.el.style.transform =
           "rotate(" + beam.angle + "deg) scaleX(0)";
       }
-      if (frog) {
-        setFrogMood(frog, "sad");
-        frog.classList.add("frog--flinch");
+      if (bug) {
+        bug.classList.remove("pond-bug--dodge");
+        bug.classList.add("pond-bug--escape", "pond-bug--escape-" + kind);
       }
-    }, 200);
+    }, 280);
 
     fxLater(function () {
       if (myToken !== fxToken) return;
       removeTongue(beam);
       if (frog) frog.classList.remove("frog--flinch", "frog--squish");
-      /* keep idle off while sad on reveal */
-    }, 420);
+      if (bug) {
+        bug.classList.add("pond-bug--gone");
+        bug.style.animationPlayState = "";
+      }
+    }, 720);
 
     if (card) {
       card.classList.remove("code-shake");
@@ -1896,8 +1953,6 @@
         card.classList.remove("code-shake");
       }, 280);
     }
-
-    flashStrike(strikeIndex);
   }
 
   global.DbugSprites = {

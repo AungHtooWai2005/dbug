@@ -15,6 +15,8 @@
   let phase = "start"; // start | playing | reveal | results
   let lastCorrect = false;
   let lastGuess = "";
+  let submitCount = 0;
+  let lastDebugCheck = null; // { raw, normGuess, normAnswer, isCorrect, submitCount }
   let streak = 0;
   let storageError = false;
   let resumed = false;
@@ -1617,13 +1619,47 @@
     );
   }
 
+  function debugEnabled() {
+    try {
+      return /(?:\?|&)debug=1(?:&|$)/.test(location.search || "");
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function debugHudHtml() {
+    if (!debugEnabled() || !lastDebugCheck) return "";
+    var d = lastDebugCheck;
+    return (
+      '<pre id="debug-hud" class="debug-hud" aria-live="polite">' +
+      "raw: " +
+      escapeHtml(d.raw) +
+      "\nnorm in: " +
+      escapeHtml(d.normGuess) +
+      "\nnorm ans: " +
+      escapeHtml(d.normAnswer) +
+      "\nisCorrect: " +
+      String(d.isCorrect) +
+      "\nsubmit #: " +
+      d.submitCount +
+      "\nbranch: " +
+      (d.isCorrect ? "catch" : "miss") +
+      "\nstrikes: " +
+      strikes +
+      "</pre>"
+    );
+  }
+
   function playRevealFx(correct) {
+    // Branch ONLY on the boolean captured at submit (never re-check the DOM input)
     var isCorrect = correct === true;
     console.log(
       "[dbug fx] branch:",
       isCorrect ? "catch" : "miss",
       "| strikes:",
-      strikes
+      strikes,
+      "| lastCorrect:",
+      lastCorrect
     );
     if (typeof DbugSound !== "undefined") {
       if (isCorrect) DbugSound.playCorrect();
@@ -1633,6 +1669,7 @@
     if (isCorrect) {
       DbugSprites.playCorrectFx({ bugIndex: bugIndex });
     } else {
+      // Explicit miss path — never call playCorrectFx here
       DbugSprites.playWrongFx(app, {
         strikeIndex: Math.max(0, strikes - 1),
       });
@@ -2295,21 +2332,36 @@
         }
       }, 320);
     });
+    if (debugEnabled()) {
+      var playPond = document.querySelector(".pond-flow") || app;
+      playPond.insertAdjacentHTML("afterbegin", debugHudHtml());
+    }
     input.focus();
   }
 
   function submitAnswer(guess) {
     const puzzle = puzzles[bugIndex];
     lastGuess = guess;
-    var normGuess = normalize(guess);
+    var raw = String(guess == null ? "" : guess);
+    var normGuess = normalize(raw);
     var normAnswer = normalize(puzzle.answer);
+    // Store boolean once — animations must branch on this, not re-read the input
     lastCorrect = normGuess === normAnswer;
+    submitCount += 1;
+    lastDebugCheck = {
+      raw: raw,
+      normGuess: normGuess,
+      normAnswer: normAnswer,
+      isCorrect: lastCorrect,
+      submitCount: submitCount,
+    };
     console.log("[dbug check]", {
       normalizedGuess: normGuess,
       normalizedAnswer: normAnswer,
       correct: lastCorrect,
-      rawGuess: String(guess),
+      rawGuess: raw,
       rawAnswer: String(puzzle.answer),
+      submitCount: submitCount,
     });
 
     // Stop thinking time at FEED (covers animation + explanation)
@@ -2319,7 +2371,7 @@
       marks.push("fed");
     } else {
       marks.push("esc");
-      strikes += 1;
+      strikes += 1; // strike counter DOES go up on wrong
     }
 
     phase = "reveal";
@@ -2360,6 +2412,10 @@
     );
 
     document.getElementById("next").addEventListener("click", nextBug);
+    if (debugEnabled()) {
+      var revealPond = document.querySelector(".pond-flow") || app;
+      revealPond.insertAdjacentHTML("afterbegin", debugHudHtml());
+    }
     // Branch on the check result captured at submit time (explicit boolean).
     playRevealFx(lastCorrect === true);
   }
