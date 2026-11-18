@@ -94,6 +94,24 @@
     "...pppppppppppppppppp...",
   ];
 
+  /* Peeking D wordmark — G=#6fd99a W=#f4fff8 K/D=#0e2b20 */
+  var LOGO = [
+    "DD.DD..................",
+    "WK.WK..................",
+    "GGGG..GGGG..G...G..GGGG",
+    "G...G.G...G.G...G.G....",
+    "G...G.G...G.G...G.G....",
+    "G...G.GGGG..G...G.G..GG",
+    "G...G.G...G.G...G.G...G",
+    "G...G.G...G.G...G.G...G",
+    "GGGG..GGGG...GGG...GGG.",
+  ];
+
+  /** First 5 columns only — the peeking D with eyes (favicon). */
+  var LOGO_MARK = LOGO.map(function (row) {
+    return row.slice(0, 5);
+  });
+
   function colorFor(ch, palette) {
     if (palette === "lily") {
       if (ch === "P") return COLORS.lily;
@@ -104,7 +122,7 @@
       if (ch === "D") return COLORS.silhouette;
       return null;
     }
-    // frog
+    // frog / logo share G W K D
     if (ch === ".") return null;
     return COLORS[ch] || null;
   }
@@ -190,6 +208,15 @@
   function beetleSvg(scale) {
     scale = scale == null ? 4 : scale;
     return svgFromMap(BEETLE, scale, "beetle", { className: "sprite-beetle" });
+  }
+
+  function logoSvg(scale, opts) {
+    scale = scale == null ? 3 : scale;
+    opts = opts || {};
+    return svgFromMap(opts.markOnly ? LOGO_MARK : LOGO, scale, "frog", {
+      className: opts.className || "logo-pixel",
+      ariaHidden: opts.ariaHidden,
+    });
   }
 
   /**
@@ -514,11 +541,14 @@
       tongue2: TONGUE2,
       beetle: BEETLE,
       lily: LILY,
+      logo: LOGO,
+      logoMark: LOGO_MARK,
     },
     svgFromMap: svgFromMap,
     dbugSvg: dbugSvg,
     lilySvg: lilySvg,
     beetleSvg: beetleSvg,
+    logoSvg: logoSvg,
     dbugOnPad: dbugOnPad,
     bugSilhouettes: bugSilhouettes,
     firefliesHtml: firefliesHtml,

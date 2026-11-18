@@ -101,39 +101,163 @@ body {
   background: transparent;
 }
 
-/* —— Mute (juice a) —— */
-#app button.mute-btn {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 20;
-  display: inline-block;
+/* —— Top header: Peeking D + day + help/mute —— */
+.top-bar {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 8px 10px;
+  background: var(--sky);
+  border-bottom: 1px solid rgba(42, 107, 90, 0.45);
+}
+
+.top-bar__brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.top-bar__day {
+  color: var(--frog);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.top-bar__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.logo-wrap {
+  display: inline-flex;
+  line-height: 0;
+}
+
+.logo-wrap svg,
+.logo-pixel {
+  display: block;
+  image-rendering: pixelated;
   width: auto;
+  height: auto;
+  max-width: 100%;
+}
+
+/* 3× on mobile (header); 4× from 390px up via media query */
+.logo-wrap--header svg {
+  width: 69px; /* 23×3 */
+  height: 27px; /* 9×3 */
+}
+
+.logo-wrap--results svg {
+  width: 184px; /* 23×8 */
+  height: 72px; /* 9×8 */
+}
+
+.logo-fallback {
+  color: var(--frog);
+  font-family: var(--font-logo);
+  font-size: 18px;
+  letter-spacing: 0.08em;
+}
+
+.results-logo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0 2px;
+}
+
+.results-day {
+  margin: 0 !important;
+  color: var(--frog);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+
+#app button.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
   min-width: 44px;
-  min-height: 32px;
+  min-height: 44px;
   margin: 0;
-  padding: 6px 10px;
+  padding: 0 6px;
   border: 2px solid var(--water-line);
   background: var(--deep);
   color: var(--text-dim);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.28em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
 }
 
-#app button.mute-btn:hover,
-#app button.mute-btn:focus-visible {
+#app button.icon-btn:hover,
+#app button.icon-btn:focus-visible {
   border-color: var(--frog);
   color: var(--frog);
   outline: none;
 }
 
+#app button.mute-btn {
+  width: auto;
+  min-width: 44px;
+  padding: 0 8px;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+}
+
 #app button.mute-btn.mute-btn--on {
   border-color: var(--strike-text);
   color: var(--strike-text);
+}
+
+.help-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(6, 20, 17, 0.72);
+}
+
+.help-modal[hidden] {
+  display: none !important;
+}
+
+.help-modal__card {
+  width: 100%;
+  max-width: 320px;
+  padding: 16px;
+  border: 2px solid var(--water-line);
+  background: var(--deep);
+  color: var(--text);
+}
+
+.help-modal__card p {
+  font-size: 14px;
+}
+
+.help-modal__close {
+  width: 100% !important;
+  margin-top: 12px !important;
 }
 
 /* —— Sky strip (HUD) —— */
@@ -1032,10 +1156,52 @@ body {
     margin: 24px 0;
     box-shadow: 0 0 0 1px rgba(42, 107, 90, 0.35);
   }
+
+  .logo-wrap--header svg {
+    width: 92px; /* 23×4 */
+    height: 36px; /* 9×4 */
+  }
 }
 
 @media (min-width: 421px) {
   #app {
     width: var(--col-max);
+  }
+}
+
+/* iPhone SE (320–375): keep header + HUD from colliding */
+@media (max-width: 374px) {
+  .top-bar {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  .top-bar__day {
+    font-size: 12px;
+  }
+
+  .px-panel--hud {
+    width: 68px;
+  }
+
+  .px-panel--hud .px-panel__fill {
+    min-height: 52px;
+    padding: 6px 4px 8px;
+  }
+
+  .panel-value {
+    font-size: 16px;
+  }
+
+  .hud {
+    gap: 4px;
+  }
+
+  .sky {
+    padding: 10px 8px 12px;
+  }
+
+  .pond {
+    padding: 12px 10px 20px;
   }
 }

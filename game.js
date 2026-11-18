@@ -304,15 +304,51 @@
     return html;
   }
 
-  function muteButtonHtml() {
+  function logoHtml(scale, extraClass) {
+    if (typeof DbugSprites === "undefined") {
+      return '<span class="logo-fallback">DBUG</span>';
+    }
     return (
-      '<button type="button" id="mute-btn" class="mute-btn" aria-pressed="' +
+      '<span class="logo-wrap' +
+      (extraClass ? " " + extraClass : "") +
+      '">' +
+      DbugSprites.logoSvg(scale, { className: "logo-pixel" }) +
+      "</span>"
+    );
+  }
+
+  function topBarHtml() {
+    return (
+      '<header class="top-bar">' +
+      '<div class="top-bar__brand">' +
+      logoHtml(3, "logo-wrap--header") +
+      '<span class="top-bar__day">#' +
+      (dayIndex + 1) +
+      "</span>" +
+      "</div>" +
+      '<div class="top-bar__actions">' +
+      '<button type="button" id="help-btn" class="icon-btn" aria-label="How to play">?</button>' +
+      '<button type="button" id="mute-btn" class="icon-btn mute-btn" aria-pressed="' +
       (muted ? "true" : "false") +
       '" aria-label="' +
       (muted ? "Unmute sound" : "Mute sound") +
       '">' +
       (muted ? "Mute" : "Snd") +
-      "</button>"
+      "</button>" +
+      "</div>" +
+      "</header>"
+    );
+  }
+
+  function helpModalHtml() {
+    return (
+      '<div id="help-modal" class="help-modal" hidden>' +
+      '<div class="help-modal__card" role="dialog" aria-modal="true" aria-labelledby="help-title">' +
+      '<p id="help-title" class="label">How to play</p>' +
+      "<p>Dbug is hungry. Read the Python snippet and type exactly what it prints.</p>" +
+      "<p>5 bugs a day. 3 strikes. One timer. Answers are forgiving about spaces and quotes, but case still matters.</p>" +
+      '<button type="button" id="help-close" class="icon-btn help-modal__close">OK</button>' +
+      "</div></div>"
     );
   }
 
@@ -333,16 +369,45 @@
     btn.classList.toggle("mute-btn--on", muted);
   }
 
+  function bindHelpButton() {
+    var openBtn = document.getElementById("help-btn");
+    var modal = document.getElementById("help-modal");
+    var closeBtn = document.getElementById("help-close");
+    if (!openBtn || !modal) return;
+
+    function open() {
+      modal.hidden = false;
+    }
+    function close() {
+      modal.hidden = true;
+    }
+
+    openBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      open();
+    });
+    if (closeBtn) {
+      closeBtn.addEventListener("click", function (e) {
+        e.preventDefault();
+        close();
+      });
+    }
+    modal.addEventListener("click", function (e) {
+      if (e.target === modal) close();
+    });
+  }
+
   function shell(skyInner, pondInner) {
     return (
       storageBanner() +
-      muteButtonHtml() +
+      topBarHtml() +
       '<div class="sky">' +
       skyInner +
       "</div>" +
       '<div class="pond">' +
       pondInner +
-      "</div>"
+      "</div>" +
+      helpModalHtml()
     );
   }
 
@@ -413,6 +478,7 @@
       renderPlaying();
     }
     bindMuteButton();
+    bindHelpButton();
   }
 
   function renderPlaying() {
@@ -531,7 +597,12 @@
     const share = buildShareText();
 
     app.innerHTML = shell(
-      '<p class="logo">DBUG #' + (dayIndex + 1) + "</p>",
+      '<div class="results-logo">' +
+        logoHtml(8, "logo-wrap--results") +
+        '<p class="results-day">#' +
+        (dayIndex + 1) +
+        "</p>" +
+        "</div>",
       (alreadyPlayed
         ? "<p><em>Already played today — showing your result.</em></p>"
         : "") +
