@@ -9,12 +9,13 @@ A daily browser mini-game: Dbug the frog is hungry. Read a short Python snippet,
 ## 2. Core Rules
 
 - **Format:** "What does this print?" The player reads a snippet and types the exact output.
-- **Daily set:** 5 snippets per day, the **same for every player**, getting harder through the run:
-  1. Easy (ant)
-  2. Easy (ant)
-  3. Medium (beetle)
-  4. Hard (wasp)
-  5. Abyss (firefly)
+- **Daily set:** 5 snippets per day, the **same for every player**, getting harder through the run. Each tier has a matching **tier bug** (the silhouette Dbug tries to eat that question):
+  1. Easy → ant
+  2. Easy → ant
+  3. Medium → beetle
+  4. Hard → dragonfly
+  5. Abyss → firefly
+  The code card chip reads like `ANT · EASY`, `BEETLE · MEDIUM`, `DRAGONFLY · HARD`, `FIREFLY · ABYSS`. The tier bug flies freely in the pond (slightly larger; never enters a clear zone around Dbug + lily pad; always behind the code card). Correct = freeze it, long-range tongue catch from mouth to bug (any distance), gulp. Wrong = tongue shoots and misses; the bug dodges and escapes in its own style; tongue retracts empty.
 - **Strikes:** 3 strikes across the whole day's run. A wrong answer = 1 strike, the bug escapes, and you move to the next bug. 3 strikes = run over (the remaining bugs count as escaped).
 - **Timer (thinking time only):** counts up from 0:00 while a snippet is on screen and unanswered. Pauses the moment FEED is pressed and stays paused through the reveal animation/explanation until NEXT BUG shows the next snippet. Does **not** pause on tab switch. Shown on screen (dimmed + pause icon while paused) and in the result / share text as total thinking time.
 - **After every answer**, right or wrong: show the correct output plus a 1–2 sentence explanation, then a NEXT BUG button.
@@ -153,12 +154,14 @@ The vibe comes from fonts, spacing, colour and texture. Nothing is hand-drawn.
 - **Scanlines** on the sky strip: `repeating-linear-gradient` with 1px light lines every 3px at about 3.5% opacity
 - **Pixel panels:** stair-stepped corners using `clip-path: polygon(...)` with 4px steps. A border is made with an outer div (border colour) and an inner div (fill), both clipped.
 - **Light beams:** faint tapered `clip-path` trapezoids from the water line down
-- **Silhouettes:** bugs are near-black (`#03100c`) at 50–75% opacity. **Dbug is the only full-colour character.**
-- **Fireflies:** a 4px yellow square plus a soft radial-gradient glow
+- **Silhouettes:** pond bugs are near-black (`#03100c`) at 40–75% opacity. **Dbug is the only full-colour character.** The firefly’s glowing tail uses `#f2d24b` (only coloured bug pixel).
+- **Pond fauna:** moth, dragonfly, water strider, ant, beetle, firefly (pixel maps below), plus gnat clusters (2px dots). Max ~8 on mobile, ~16 on desktop. Stay behind the code card / input. Cattails in desktop corners.
 - Buttons: dark fill, a 3px green border, spaced bold text, at least 56px tall
 
 ### Sprites (pixel maps, drawn as SVG `<rect>`s with `shape-rendering="crispEdges"`)
-Legend: `.` empty · `D` outline `#0e2b20` · `G` green `#6fd99a` · `L` belly `#c9f5d6` · `W` eye white `#f4fff8` · `K` pupil `#0e2b20` · `P` cheek `#ff8fab`
+Legend (Dbug): `.` empty · `D` outline `#0e2b20` · `G` green `#6fd99a` · `L` belly `#c9f5d6` · `W` eye white `#f4fff8` · `K` pupil `#0e2b20` · `P` cheek `#ff8fab`
+
+Legend (bugs): `.` empty · `D` silhouette `#03100c` · `Y` firefly glow `#f2d24b`
 
 Dbug (happy, 16×12, drawn at 6× scale):
 ```
@@ -190,7 +193,39 @@ Dbug (sad):
 .DDGGDDDDDDGGDD.
 DGGGD......DGGGD
 ```
-Beetle silhouette (7×5, all `D` = `#03100c`):
+Bug silhouettes (`D` = `#03100c`, firefly `Y` = `#f2d24b`):
+
+Moth (9×6):
+```
+D.......D
+DD.....DD
+DDD.D.DDD
+.DDDDDDD.
+..DD.DD..
+...D.D...
+```
+Dragonfly (13×5):
+```
+..DDD..DDD...
+...DD..DD....
+DDDDDDDDDDDDD
+...DD..DD....
+..DDD..DDD...
+```
+Water strider (11×3):
+```
+D...DDD...D
+.D.DDDDD.D.
+D.D.....D.D
+```
+Ant (10×4):
+```
+........DD
+.DD..DD.DD
+DDDDDDDDD.
+.D.D..D.D.
+```
+Beetle (7×5):
 ```
 .D...D.
 ..DDD..
@@ -198,6 +233,14 @@ Beetle silhouette (7×5, all `D` = `#03100c`):
 DDDDDDD
 .D.D.D.
 ```
+Firefly (5×3):
+```
+D.D..
+DDDDY
+.D.D.
+```
+Gnats: clusters of 4–6 single 2px dots (no map).
+
 Lily pad (24×6, `P` = `#1f5e44`, `p` = `#143f2f`):
 ```
 ....PPPPPPPPPPPPPPPP....
@@ -207,13 +250,14 @@ PPPPPPPPPPPPPPPPPPPPPPPP
 .PPPPPPPPPPPPPPPPPPPPPP.
 ...pppppppppppppppppp...
 ```
-Animation = swapping frames (happy → tongue out → happy). Only scale sprites by whole numbers.
+Dbug animation = swapping frames (happy → tongue out → happy). Only scale sprites by whole numbers.
+Blink / Lick idle frames (same legend; `T`=`#ff8fab`, `R`=`#e0567a` tip). Idle: blink every 3–6s (~120ms); eye lick every 10–18s (Lick1 80ms → Lick2 250ms → Lick1 80ms → normal, sometimes twice); 1px breath bob via whole-pixel `translateY`. No idle during catch/miss or on results. `prefers-reduced-motion`: blink only.
 
 ### Animations (keep them short and subtle)
-- Bugs drift slowly side to side, and fireflies pulse their glow
-- Correct: a tongue-flick (2–3 frames, about 300ms) and the bug disappears
-- Wrong: a small screen shake (about 200ms) and the bug flies up and away
-- Respect `prefers-reduced-motion`: turn off the drift and the shake
+- Ambient movement (transform/opacity only), random durations/delays: moth wobbly flutter; dragonfly dart → hover → dart; water strider glides on the water line; ant slow walk on lily/bottom; beetle heavy drift; firefly slow float with blinking glow; gnats jitter in place
+- Tier bug sits larger/closer to Dbug; correct = tongue catches it; wrong = it escapes in its own style
+- Results: five small tier-bug silhouettes (escaped ones faded)
+- Respect `prefers-reduced-motion`: no movement; fireflies may still glow softly
 
 ## 8. Mobile Requirements (must-haves)
 - `<meta name="viewport" content="width=device-width, initial-scale=1">`

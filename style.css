@@ -459,6 +459,7 @@ body {
 }
 
 #snippet,
+.code-card,
 #share-preview {
   width: 100%;
   max-width: 100%;
@@ -484,6 +485,8 @@ body {
 
 /* —— Sprites + pond life (step 7a/b) —— */
 .sprite-slot {
+  position: relative;
+  z-index: 4; /* frog above fauna */
   flex: 0 0 auto;
   display: flex;
   align-items: center;
@@ -500,8 +503,29 @@ body {
   height: 160px;
 }
 
-.pond-bugs,
-.pond-fireflies {
+/* Full-pond fauna layer — always behind code UI and frog */
+.pond-fauna {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+  /* Clear zone around frog + lily (mobile: lower center) */
+  -webkit-mask-image: radial-gradient(
+    ellipse 140px 120px at 50% 78%,
+    transparent 0%,
+    transparent 55%,
+    #000 72%
+  );
+  mask-image: radial-gradient(
+    ellipse 140px 120px at 50% 78%,
+    transparent 0%,
+    transparent 55%,
+    #000 72%
+  );
+}
+
+.pond-bugs {
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -511,52 +535,191 @@ body {
   position: absolute;
   line-height: 0;
   transform: translate(-50%, -50%);
-  animation: pond-drift 7s ease-in-out infinite;
+  animation-duration: var(--bug-dur, 7s);
+  animation-delay: var(--bug-delay, 0s);
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
 }
-
-.pond-bug--a { animation-duration: 8.5s; animation-delay: -1s; }
-.pond-bug--b { animation-duration: 6.5s; animation-delay: -2.5s; }
-.pond-bug--c { animation-duration: 9s; animation-delay: -0.5s; }
-.pond-bug--d { animation-duration: 7.2s; animation-delay: -3.2s; }
-.pond-bug--e { animation-duration: 8s; animation-delay: -4s; }
 
 .pond-bug svg {
   display: block;
   image-rendering: pixelated;
 }
 
-.firefly {
-  position: absolute;
-  width: 4px;
-  height: 4px;
-  margin: -2px 0 0 -2px;
-  background: var(--firefly);
-  box-shadow: 0 0 0 1px rgba(242, 210, 75, 0.15);
-  animation: firefly-pulse 2.8s ease-in-out infinite;
+.pond-bug--moth {
+  animation-name: bug-moth;
 }
 
-.firefly::after {
-  content: "";
+.pond-bug--dragonfly {
+  animation-name: bug-dragonfly;
+}
+
+.pond-bug--strider {
+  animation-name: bug-strider;
+}
+
+.pond-bug--ant {
+  animation-name: bug-ant;
+}
+
+.pond-bug--beetle {
+  animation-name: bug-beetle;
+}
+
+.pond-bug--firefly {
+  animation-name: bug-firefly-float;
+}
+
+.pond-bug--firefly svg {
+  animation: firefly-glow-blink var(--bug-dur, 3.4s) ease-in-out infinite;
+  animation-delay: var(--bug-delay, 0s);
+  filter: drop-shadow(0 0 3px rgba(242, 210, 75, 0.55));
+}
+
+/* Tier bug: same motions, slightly bigger, free flight (masked clear zone) */
+.pond-bug--tier {
+  z-index: 2;
+}
+
+.pond-bug--tier.pond-bug--moth {
+  animation-name: tier-moth;
+}
+
+.pond-bug--tier.pond-bug--dragonfly {
+  animation-name: tier-dragonfly;
+}
+
+.pond-bug--tier.pond-bug--strider {
+  animation-name: tier-strider;
+}
+
+.pond-bug--tier.pond-bug--ant {
+  animation-name: tier-ant;
+}
+
+.pond-bug--tier.pond-bug--beetle {
+  animation-name: tier-beetle;
+}
+
+.pond-bug--tier.pond-bug--firefly {
+  animation-name: tier-firefly;
+}
+
+.pond-bug--tier.pond-bug--firefly svg {
+  filter: drop-shadow(0 0 5px rgba(242, 210, 75, 0.7));
+}
+
+.pond-bug--frozen {
+  animation-play-state: paused !important;
+}
+
+.pond-bug--caught {
+  animation: none !important;
+}
+
+.gnat-cluster {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  transform: translate(-50%, -50%);
+  animation: gnat-cluster-jitter 1.4s ease-in-out infinite;
+  animation-delay: var(--bug-delay, 0s);
+}
+
+.gnat {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 18px;
-  height: 18px;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(242, 210, 75, 0.55) 0%,
-    rgba(242, 210, 75, 0.18) 40%,
-    transparent 70%
-  );
-  pointer-events: none;
+  width: 2px;
+  height: 2px;
+  margin: -1px 0 0 -1px;
+  background: #03100c;
+  opacity: 0.55;
+  transform: translate(var(--gx, 0), var(--gy, 0));
+  animation: gnat-dot 0.7s ease-in-out infinite;
+  animation-delay: var(--bug-delay, 0s);
 }
 
-.firefly--a { animation-delay: 0s; }
-.firefly--b { animation-delay: -0.7s; animation-duration: 3.2s; }
-.firefly--c { animation-delay: -1.4s; animation-duration: 2.4s; }
-.firefly--d { animation-delay: -2.1s; animation-duration: 3.6s; }
+/* Code card stays above fauna */
+.code-panel,
+.pond-ui,
+.pond-ui--answer {
+  position: relative;
+  z-index: 5;
+}
+
+.code-panel {
+  margin: 12px 0;
+}
+
+.code-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.snippet-label,
+.tier-chip {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+.snippet-label {
+  color: var(--text-dim);
+}
+
+.tier-chip {
+  padding: 4px 8px;
+  border: 1px solid var(--strike-text);
+  color: var(--strike-text);
+  white-space: nowrap;
+}
+
+.tier-chip--easy {
+  border-color: var(--frog);
+  color: var(--frog);
+}
+
+.tier-chip--medium {
+  border-color: var(--firefly);
+  color: var(--firefly);
+}
+
+.tier-chip--hard,
+.tier-chip--abyss {
+  border-color: var(--strike-text);
+  color: var(--strike-text);
+}
+
+.code-panel .code-card {
+  margin: 0;
+}
+
+.results-bugs {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 12px;
+  margin: 10px 0 16px;
+}
+
+.results-bug {
+  line-height: 0;
+  opacity: 0.9;
+}
+
+.results-bug svg {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.results-bug--esc {
+  opacity: 0.28;
+}
 
 .sprite-stage {
   position: absolute;
@@ -565,7 +728,7 @@ body {
   width: 144px; /* lily 24×6 at 6× */
   height: 108px;
   transform: translateX(-50%);
-  z-index: 2;
+  z-index: 4;
 }
 
 .pond-life--fat .sprite-stage,
@@ -602,9 +765,14 @@ body {
   image-rendering: pixelated;
 }
 
+/* Idle: 1 sprite-pixel belly bob (whole CSS px via --breath-px) */
+.sprite-stage__frog.frog--breathe {
+  animation: frog-breathe 1.5s infinite;
+}
+
 /* Correct juice: anticipation squish */
 .sprite-stage__frog.frog--squish {
-  animation: frog-squish 70ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  animation: frog-squish 80ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
 }
 
 /* Correct juice: gulp squash / stretch */
@@ -612,27 +780,41 @@ body {
   animation: frog-gulp 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* Tongue beam from mouth toward bug */
-.tongue-lash {
-  position: absolute;
-  z-index: 4;
-  height: 5px;
-  margin-top: -2px;
-  background: linear-gradient(
-    90deg,
-    #ff8fab 0%,
-    #ff8fab 70%,
-    rgba(255, 143, 171, 0.2) 100%
-  );
-  border-radius: 1px;
-  transform-origin: left center;
+/* Long-range pixel tongue (fixed; rotate + scaleX) */
+.tongue-beam {
+  position: fixed;
+  z-index: 25;
+  height: 8px;
+  margin-top: -4px;
+  transform-origin: 0 50%;
   pointer-events: none;
-  transition: width 90ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  box-shadow: 0 0 6px rgba(255, 143, 171, 0.45);
+  display: flex;
+  align-items: stretch;
+  image-rendering: pixelated;
+  transition: transform 150ms cubic-bezier(0.2, 0.9, 0.2, 1);
 }
 
-.tongue-lash--retract {
-  transition: width 100ms cubic-bezier(0.4, 0, 0.2, 1);
+.tongue-beam--retract {
+  transition: transform 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.tongue-beam__shaft {
+  flex: 1 1 auto;
+  height: 100%;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      #ff8fab 0 4px,
+      #f07a9a 4px 5px
+    );
+  box-shadow: inset 0 -2px 0 #e56b8c;
+}
+
+.tongue-beam__tip {
+  flex: 0 0 10px;
+  height: 100%;
+  background: #c44f72;
+  box-shadow: inset 0 -2px 0 #9a3a58;
 }
 
 /* Bug reeled into the mouth along the tongue */
@@ -673,18 +855,43 @@ body {
   animation: sq-pop 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* Wrong: bug flies up and away (legacy) */
-.pond-bug--flee {
-  animation: bug-flee 420ms ease-in forwards !important;
+/* Wrong / legacy flee */
+.pond-bug--flee,
+.pond-bug--zigzag,
+.pond-bug--escape {
   pointer-events: none;
-  z-index: 5;
+  z-index: 6;
+  animation-fill-mode: forwards !important;
+  animation-iteration-count: 1 !important;
 }
 
-/* Wrong: zigzag off-screen */
+.pond-bug--flee {
+  animation: bug-flee 420ms ease-in forwards !important;
+}
+
 .pond-bug--zigzag {
   animation: bug-zigzag 480ms cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
-  pointer-events: none;
-  z-index: 5;
+}
+
+.pond-bug--escape-ant {
+  animation: escape-ant 520ms ease-in forwards !important;
+}
+
+.pond-bug--escape-beetle {
+  animation: escape-beetle 560ms ease-in forwards !important;
+}
+
+.pond-bug--escape-dragonfly {
+  animation: escape-dragonfly 380ms ease-out forwards !important;
+}
+
+.pond-bug--escape-firefly {
+  animation: escape-firefly 600ms ease-in forwards !important;
+}
+
+.pond-bug--escape-moth,
+.pond-bug--escape-strider {
+  animation: bug-zigzag 480ms cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
 }
 
 /* Wrong: frog flinch */
@@ -703,25 +910,271 @@ body {
   animation: strike-flash 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-@keyframes pond-drift {
+@keyframes bug-moth {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) translate(0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate(-50%, -50%) translate(10px, -8px) rotate(-8deg);
+  }
+  50% {
+    transform: translate(-50%, -50%) translate(-6px, 4px) rotate(6deg);
+  }
+  75% {
+    transform: translate(-50%, -50%) translate(8px, 6px) rotate(-4deg);
+  }
+}
+
+@keyframes bug-dragonfly {
+  0%,
+  12% {
+    transform: translate(-50%, -50%) translate(0, 0);
+  }
+  18%,
+  42% {
+    transform: translate(-50%, -50%) translate(18px, -6px);
+  }
+  48%,
+  70% {
+    transform: translate(-50%, -50%) translate(-14px, 8px);
+  }
+  76%,
+  100% {
+    transform: translate(-50%, -50%) translate(6px, -10px);
+  }
+}
+
+@keyframes bug-strider {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) translateX(0);
+  }
+  20% {
+    transform: translate(-50%, -50%) translateX(14px);
+  }
+  40% {
+    transform: translate(-50%, -50%) translateX(14px);
+  }
+  60% {
+    transform: translate(-50%, -50%) translateX(-10px);
+  }
+  80% {
+    transform: translate(-50%, -50%) translateX(-10px);
+  }
+}
+
+@keyframes bug-ant {
   0%,
   100% {
     transform: translate(-50%, -50%) translateX(0);
   }
   50% {
-    transform: translate(-50%, -50%) translateX(10px);
+    transform: translate(-50%, -50%) translateX(16px);
   }
 }
 
-@keyframes firefly-pulse {
+@keyframes bug-beetle {
   0%,
   100% {
-    opacity: 0.55;
-    filter: brightness(0.9);
+    transform: translate(-50%, -50%) translate(0, 0);
   }
   50% {
+    transform: translate(-50%, -50%) translate(8px, 2px);
+  }
+}
+
+@keyframes bug-firefly-float {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) translate(0, 0);
+  }
+  50% {
+    transform: translate(-50%, -50%) translate(4px, -10px);
+  }
+}
+
+@keyframes firefly-glow-blink {
+  0%,
+  40%,
+  100% {
+    filter: drop-shadow(0 0 2px rgba(242, 210, 75, 0.25));
+    opacity: 0.85;
+  }
+  55%,
+  70% {
+    filter: drop-shadow(0 0 7px rgba(242, 210, 75, 0.95));
     opacity: 1;
-    filter: brightness(1.25);
+  }
+}
+
+@keyframes gnat-cluster-jitter {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) translate(0, 0);
+  }
+  50% {
+    transform: translate(-50%, -50%) translate(2px, -2px);
+  }
+}
+
+@keyframes gnat-dot {
+  0%,
+  100% {
+    transform: translate(var(--gx, 0), var(--gy, 0));
+  }
+  50% {
+    transform: translate(
+      calc(var(--gx, 0px) + 2px),
+      calc(var(--gy, 0px) - 2px)
+    );
+  }
+}
+
+@keyframes escape-ant {
+  0% {
+    opacity: 0.75;
+    transform: translate(-50%, -50%) translate(0, 0);
+  }
+  30% {
+    transform: translate(-50%, -50%) translate(12px, 4px);
+  }
+  55% {
+    transform: translate(-50%, -50%) translate(-8px, 10px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(40px, 28px);
+  }
+}
+
+@keyframes escape-beetle {
+  0% {
+    opacity: 0.7;
+    transform: translate(-50%, -50%) translate(0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(36px, -24px) rotate(12deg);
+  }
+}
+
+@keyframes escape-dragonfly {
+  0% {
+    opacity: 0.75;
+    transform: translate(-50%, -50%) translate(0, 0);
+  }
+  40% {
+    opacity: 0.6;
+    transform: translate(-50%, -50%) translate(-10px, -20px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(50px, -90px);
+  }
+}
+
+@keyframes escape-firefly {
+  0% {
+    opacity: 0.8;
+    transform: translate(-50%, -50%) translate(0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(20px, -100px) scale(0.6);
+  }
+}
+
+/* Tier free-flight (larger paths; clear zone still masked) */
+@keyframes tier-moth {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) translate(0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate(-50%, -50%) translate(36px, -22px) rotate(-10deg);
+  }
+  50% {
+    transform: translate(-50%, -50%) translate(-28px, 12px) rotate(8deg);
+  }
+  75% {
+    transform: translate(-50%, -50%) translate(22px, 18px) rotate(-6deg);
+  }
+}
+
+@keyframes tier-dragonfly {
+  0%,
+  10% {
+    transform: translate(-50%, -50%) translate(0, 0);
+  }
+  16%,
+  40% {
+    transform: translate(-50%, -50%) translate(48px, -16px);
+  }
+  46%,
+  70% {
+    transform: translate(-50%, -50%) translate(-40px, 20px);
+  }
+  76%,
+  100% {
+    transform: translate(-50%, -50%) translate(20px, -28px);
+  }
+}
+
+@keyframes tier-strider {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) translateX(0);
+  }
+  25% {
+    transform: translate(-50%, -50%) translateX(40px);
+  }
+  50% {
+    transform: translate(-50%, -50%) translateX(40px);
+  }
+  75% {
+    transform: translate(-50%, -50%) translateX(-32px);
+  }
+}
+
+@keyframes tier-ant {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) translateX(0);
+  }
+  50% {
+    transform: translate(-50%, -50%) translateX(44px);
+  }
+}
+
+@keyframes tier-beetle {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) translate(0, 0);
+  }
+  50% {
+    transform: translate(-50%, -50%) translate(28px, 8px);
+  }
+}
+
+@keyframes tier-firefly {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) translate(0, 0);
+  }
+  50% {
+    transform: translate(-50%, -50%) translate(18px, -32px);
+  }
+}
+
+@keyframes frog-breathe {
+  0%,
+  49.999% {
+    transform: translateX(-50%) translateY(0);
+  }
+  50%,
+  100% {
+    transform: translateX(-50%) translateY(calc(var(--breath-px, 6px) * -1));
   }
 }
 
@@ -915,24 +1368,37 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .pond-bug,
-  .firefly {
-    animation: none;
+  .gnat-cluster,
+  .gnat {
+    animation: none !important;
   }
 
-  .firefly {
-    opacity: 0.85;
+  .pond-bug--firefly svg {
+    animation: none !important;
+    filter: drop-shadow(0 0 4px rgba(242, 210, 75, 0.45));
+    opacity: 0.9;
   }
 
   .pond-bug--eaten,
   .pond-bug--flee,
   .pond-bug--zigzag,
+  .pond-bug--escape,
+  .pond-bug--escape-ant,
+  .pond-bug--escape-beetle,
+  .pond-bug--escape-dragonfly,
+  .pond-bug--escape-firefly,
+  .pond-bug--escape-moth,
+  .pond-bug--escape-strider,
   .pond-bug--reel,
+  .pond-bug--caught,
+  .sprite-stage__frog.frog--breathe,
   .sprite-stage__frog.frog--squish,
   .sprite-stage__frog.frog--gulp,
   .sprite-stage__frog.frog--flinch,
   .plus-one,
   .sq--pop,
   .sq--strike-flash,
+  .tongue-beam,
   .tongue-lash,
   .code-card.code-shake,
   #snippet.code-shake {
@@ -943,11 +1409,20 @@ body {
   .pond-bug--eaten,
   .pond-bug--flee,
   .pond-bug--zigzag,
-  .pond-bug--reel {
+  .pond-bug--escape,
+  .pond-bug--escape-ant,
+  .pond-bug--escape-beetle,
+  .pond-bug--escape-dragonfly,
+  .pond-bug--escape-firefly,
+  .pond-bug--escape-moth,
+  .pond-bug--escape-strider,
+  .pond-bug--reel,
+  .pond-bug--caught {
     opacity: 0 !important;
     visibility: hidden;
   }
 
+  .tongue-beam,
   .tongue-lash {
     display: none !important;
   }
@@ -1461,13 +1936,20 @@ body {
     height: 220px;
   }
 
-  .pond-life--wide .pond-bugs,
-  .pond-life--wide .pond-fireflies {
-    position: fixed;
-    inset: 0;
-    top: 120px;
-    pointer-events: none;
-    z-index: 1;
+  .pond-fauna {
+    /* Clear zone: frog bottom-left on desktop */
+    -webkit-mask-image: radial-gradient(
+      ellipse 220px 180px at 8% 92%,
+      transparent 0%,
+      transparent 58%,
+      #000 75%
+    );
+    mask-image: radial-gradient(
+      ellipse 220px 180px at 8% 92%,
+      transparent 0%,
+      transparent 58%,
+      #000 75%
+    );
   }
 
   .pond-extra {

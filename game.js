@@ -479,6 +479,15 @@
   }
 
   function shell(skyInner, pondInner) {
+    var wide = isWideDesktop();
+    var fauna =
+      typeof DbugSprites !== "undefined"
+        ? DbugSprites.faunaHtml({
+            wide: wide,
+            tier: currentTier(),
+            showTier: phase !== "results",
+          })
+        : "";
     return (
       storageBanner() +
       topBarHtml() +
@@ -486,8 +495,10 @@
       skyInner +
       "</div>" +
       '<div class="pond">' +
+      fauna +
+      '<div class="pond-flow">' +
       pondInner +
-      "</div>" +
+      "</div></div>" +
       helpModalHtml()
     );
   }
@@ -497,9 +508,38 @@
     return "happy";
   }
 
+  function currentTier() {
+    var p = puzzles[bugIndex];
+    return p && p.tier ? p.tier : "easy";
+  }
+
+  function codePanelHtml(puzzle, index) {
+    var tier = puzzle.tier || "easy";
+    var chip =
+      typeof DbugSprites !== "undefined"
+        ? DbugSprites.tierChipLabel(tier)
+        : tier.toUpperCase();
+    var num = String(index + 1).padStart(2, "0");
+    return (
+      '<div class="code-panel">' +
+      '<div class="code-panel__head">' +
+      '<span class="snippet-label">Snippet ' +
+      num +
+      "</span>" +
+      '<span class="tier-chip tier-chip--' +
+      escapeHtml(tier) +
+      '">' +
+      escapeHtml(chip) +
+      "</span></div>" +
+      '<pre id="snippet" class="code-card">' +
+      escapeHtml(puzzle.code) +
+      "</pre></div>"
+    );
+  }
+
   function spriteSlot() {
     var wide = isWideDesktop();
-    var opts = { wide: wide };
+    var opts = { wide: wide, results: phase === "results" };
     if (phase === "results" || wide) {
       opts.fat = true;
       opts.frogScale = 8;
@@ -561,6 +601,7 @@
   }
 
   function render() {
+    if (typeof DbugSprites !== "undefined") DbugSprites.stopIdle();
     if (phase === "results") {
       renderResults();
     } else if (phase === "reveal") {
@@ -570,6 +611,12 @@
     }
     bindMuteButton();
     bindHelpButton();
+    if (
+      phase === "playing" &&
+      typeof DbugSprites !== "undefined"
+    ) {
+      DbugSprites.startIdle();
+    }
   }
 
   function renderPlaying() {
@@ -578,16 +625,10 @@
     app.innerHTML = shell(
       hudBar(),
       strikesRow() +
-        '<div class="pond-flow">' +
         '<div class="pond-ui">' +
         (resumed ? "<p><em>Resumed your run.</em></p>" : "") +
         '<p class="tagline play-tagline">· dbug ran this. what came out? ·</p>' +
-        '<p class="tier-line">Tier: ' +
-        escapeHtml(puzzle.tier) +
-        "</p>" +
-        '<pre id="snippet" class="code-card">' +
-        escapeHtml(puzzle.code) +
-        "</pre>" +
+        codePanelHtml(puzzle, bugIndex) +
         "</div>" +
         spriteSlot() +
         '<div class="pond-ui pond-ui--answer">' +
@@ -604,7 +645,7 @@
         '<p class="tagline footer-day">dbug #' +
         (dayIndex + 1) +
         "</p>" +
-        "</div></div>"
+        "</div>"
     );
 
     const input = document.getElementById("answer");
@@ -650,12 +691,9 @@
     app.innerHTML = shell(
       hudBar(),
       strikesRow() +
-        '<div class="pond-flow">' +
         '<div class="pond-ui">' +
         (resumed ? "<p><em>Resumed your run.</em></p>" : "") +
-        '<pre id="snippet" class="code-card">' +
-        escapeHtml(puzzle.code) +
-        "</pre>" +
+        codePanelHtml(puzzle, bugIndex) +
         outcome +
         "<p>You: <code>" +
         escapeHtml(lastGuess) +
@@ -670,8 +708,7 @@
         "</p>" +
         '<button id="next" type="button">Next bug ▶</button>' +
         "</div>" +
-        spriteSlot() +
-        "</div>"
+        spriteSlot()
     );
 
     document.getElementById("next").addEventListener("click", nextBug);
@@ -712,8 +749,7 @@
         (dayIndex + 1) +
         "</p>" +
         "</div>",
-      '<div class="pond-flow">' +
-        '<div class="pond-ui">' +
+      '<div class="pond-ui">' +
         (alreadyPlayed
           ? "<p><em>Already played today — showing your result.</em></p>"
           : "") +
@@ -724,6 +760,9 @@
         "<p>" +
         markLine +
         "</p>" +
+        (typeof DbugSprites !== "undefined"
+          ? DbugSprites.resultsBugsHtml(marks, puzzles)
+          : "") +
         "<p>Time: " +
         formatTime(elapsedSeconds()) +
         " · Streak: " +
@@ -740,8 +779,7 @@
         (dayIndex + 2) +
         "</p>" +
         "</div>" +
-        spriteSlot() +
-        "</div>"
+        spriteSlot()
     );
 
     document.getElementById("copy").addEventListener("click", function () {
