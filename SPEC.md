@@ -116,7 +116,16 @@ Everything is mobile-first, at 390px wide. Desktop (≥900px) goes full-bleed.
 - **Colour-blind mode:** fed/escaped → blue `#4ea1ff` / orange `#ff9f43`; share squares 🟦/🟧
 - **Reduce motion:** system / on / off
 - **Reset progress:** red button + confirm (“This wipes your streak and stats. Sure?”)
+- **Send feedback:** opens the feedback modal
 - Real `<button>` / `<input type="radio">` / checkboxes with labels
+
+### Feedback modal (Supabase `feedback`)
+- Entry points: Settings → Send feedback; small “send feedback” link on results; “⚑ report this puzzle” on the answer reveal (preselects type `puzzle` + attaches `puzzle_id`)
+- Type radios: Bug / Puzzle is wrong or unfair / Idea / Other (`bug` | `puzzle` | `idea` | `other`)
+- Message (required, max 1000) · Email (optional) · hidden honeypot (if filled → fake success, no POST)
+- Auto-attached: `day`, `puzzle_id` (if any), `meta` = `{ theme, userAgent, screen: "WxH", appVersion }`
+- SEND → “S E N D I N G…” → “thanks! dbug is on it 🐸” → close after 2s; error → “couldn't send — try again later”
+- One submission per 30s (`dbug:feedback:last`); labels on every field; Esc / ✕ / tap outside closes
 
 ### 1. Playing
 - **Top HUD (over the night-sky strip):**
@@ -137,20 +146,35 @@ Everything is mobile-first, at 390px wide. Desktop (≥900px) goes full-bleed.
 - A `N E X T  B U G  ▶` button
 
 ### 3. Results (end of run, or when revisiting the same day)
-- `DBUG #<n>` logo (pixel font)
-- `B U G S  E A T E N` + a big `4 / 5`
-- 5 large squares with ✓ / ✕
-- A fat happy frog on a lily pad
-- Stats row: `T I M E`, `S T R E A K`, `S T R I K E S`
-- A share preview box + a `C O P Y  R E S U L T` button
-- `new bugs hatch in HH:MM:SS`
+- Centered column (max-width ~480px). Header keeps only `?` / `▥` / `⚙` (no small logo); big Peeking-D + `#<day>` centered in the column.
+- Revisiting only: dim 11px spaced “already  played  today” above the score (not shown right after finishing).
+- `B U G S  E A T E N` + big `fed / 5` (`/ 5` dim)
+- One row of 5 pixel tiles (48px phone / 64px desktop): tier-bug silhouette + ✓/✕; eaten `#123f36`/`#6fd99a`, escaped `#2a1416`/`#ff6b6b` (colour-blind → blue/orange); tiny spaced tier label under each
+- Pixel stats panel: `TIME` (yellow) · `STREAK` (yellow) · `STRIKES` (red)
+- Rank line under the panel (percentile copy)
+- Dbug on a lily pad centered between stats and SHARE — fat if 4–5 fed, normal if ≤3 (not bottom-left on this screen)
+- `S H A R E` → “send feedback” → live `new bugs hatch in HH:MM:SS`
+- **Daily percentile** (Supabase): insert once (`dbug:submitted:<day>`), then RPC `percentile`; revisit re-fetches, never re-inserts
 
-### Share text (copied to the clipboard)
+### Share image (offscreen canvas — not html2canvas)
+- `share.js` draws a 1080×1350 card with `fillRect` pixel maps (`imageSmoothingEnabled = false`, whole-number scales). Wait for fonts: `document.fonts.load('700 60px "JetBrains Mono"')`.
+- Night-pond banded background + scanlines + stars + 12px `#2a6b5a` border
+- Peeking-D logo + `#N · fed/5`, big `fed / 5` + `BUGS EATEN`
+- 5 tiles with that day’s tier bugs: eaten → `#123f36` / border `#6fd99a` / ✓ (firefly keeps glow); escaped → `#2a1416` / `#ff6b6b` / faded bug / ✕. Colour-blind → blue/orange tiles.
+- Stats panel: `TIME` (or `ZEN`) · `RANK` (`TOP X%` or `EARLY BIRD`) · `STRIKES`
+- Fat Dbug on a lily pad + fireflies · footer `CAN YOU BEAT DBUG?` + site URL
+- Generated **only on SHARE tap** (button shows `M A K I N G…`). Cached for the session; regenerate only if the percentile changed.
+- **Phone** (`navigator.canShare({files})`): generate → `navigator.share({ files: [png], text: "Dbug #N · fed/5 — <url>" })` (share sheet shows the image).
+- **Desktop / fallback:** generate → pixel-panel popup with preview + `C O P Y  I M A G E` + `D O W N L O A D` (`dbug-N.png`) + “copy text instead” (✕ / Esc / tap outside).
+- Button feedback: `C O P I E D  ✓` for 2s.
+
+### Share text (fallback “copy text instead”)
 ```
 🐸 Dbug #12 · 4/5
-🪲🪲❌🪲🪲 · 2:14
+🪲🪲❌🪲🪲 · ⏱️ 2:14 · 🏆 top 19%
 <site url>
 ```
+(Drop the 🏆 part if `total < 20` or the percentile request failed. Zen mode still swaps the time for `zen`.)
 
 ## 7. Visual Style: "retro-modern night pond"
 
@@ -332,8 +356,13 @@ Key `dbug:v1`:
 8. **Playtest** with real people → fix difficulty and confusing bits
 9. **Launch**
 
-## 12. Not in v1 (later ideas)
-- Speed percentile ("faster than 81%"), which needs a backend (e.g. Supabase)
+## 12. Backend (Supabase REST)
+- Config: `config.js` → `DbugConfig.SUPABASE_URL` + `SUPABASE_ANON_KEY` (publishable/anon only). Plain `fetch()` — no npm client.
+- Tables/RPC already provisioned: `results`, `feedback`, `percentile()`.
+- **results:** insert once per day (`dbug:submitted:<day>`), then RPC `percentile` for the results line / share trophy.
+- **feedback:** POST from the feedback modal (`Prefer: return=minimal`).
+
+## 13. Not in v1 (later ideas)
 - An unlimited practice mode
 - Dbug getting chubbier with your streak
 - Snippets whose answer is an error ("what error does this raise?")

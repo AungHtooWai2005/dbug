@@ -345,6 +345,72 @@
     return parts.join("");
   }
 
+  /**
+   * Draw a pixel map onto a 2D canvas context with fillRect (crisp).
+   * @returns {{w:number,h:number}} drawn size in CSS pixels
+   */
+  function drawPixelMap(ctx, rows, originX, originY, scale, palette, opts) {
+    scale = Math.max(1, Math.floor(scale || 1));
+    opts = opts || {};
+    originX = Math.round(originX);
+    originY = Math.round(originY);
+    ctx.imageSmoothingEnabled = false;
+    var h = rows.length;
+    var w = rows[0].length;
+    var alpha = opts.alpha != null ? opts.alpha : 1;
+    var prevAlpha = ctx.globalAlpha;
+    if (alpha !== 1) ctx.globalAlpha = prevAlpha * alpha;
+
+    // Optional soft glow under firefly Y pixels before body
+    if (opts.glowY) {
+      for (var gy = 0; gy < h; gy++) {
+        var grow = rows[gy];
+        for (var gx = 0; gx < grow.length; gx++) {
+          if (grow.charAt(gx) !== "Y") continue;
+          var cx = originX + gx * scale + scale / 2;
+          var cy = originY + gy * scale + scale / 2;
+          var grd = ctx.createRadialGradient(cx, cy, 0, cx, cy, scale * 3);
+          grd.addColorStop(0, "rgba(242,210,75,0.55)");
+          grd.addColorStop(1, "rgba(242,210,75,0)");
+          ctx.fillStyle = grd;
+          ctx.fillRect(
+            Math.round(cx - scale * 3),
+            Math.round(cy - scale * 3),
+            scale * 6,
+            scale * 6
+          );
+        }
+      }
+    }
+
+    for (var y = 0; y < h; y++) {
+      var row = rows[y];
+      for (var x = 0; x < row.length; x++) {
+        var ch = row.charAt(x);
+        var fill = colorFor(ch, palette, opts);
+        if (!fill) continue;
+        if (opts.recolor && opts.recolor[ch]) fill = opts.recolor[ch];
+        ctx.fillStyle = fill;
+        ctx.fillRect(
+          originX + x * scale,
+          originY + y * scale,
+          scale,
+          scale
+        );
+      }
+    }
+    if (alpha !== 1) ctx.globalAlpha = prevAlpha;
+    return { w: w * scale, h: h * scale };
+  }
+
+  function mapSize(rows, scale) {
+    scale = Math.max(1, Math.floor(scale || 1));
+    return {
+      w: rows[0].length * scale,
+      h: rows.length * scale,
+    };
+  }
+
   function mapForMood(mood) {
     if (mood === "sad") return SAD;
     if (mood === "tongue1") return TONGUE1;
@@ -1074,23 +1140,56 @@
     );
   }
 
-  function resultsBugsHtml(marks, puzzleList) {
-    var html = '<div class="results-bugs" aria-label="Bugs eaten">';
+  function spacedUpper(s) {
+    return String(s || "")
+      .toUpperCase()
+      .split("")
+      .join(" ");
+  }
+
+  /**
+   * Results scoreboard tiles: tier bug + ✓/✕ + tier label under.
+   * @param {string[]} marks
+   * @param {object[]} puzzleList
+   * @param {{colourBlind?: boolean}} [opts]
+   */
+  function resultsTilesHtml(marks, puzzleList, opts) {
+    opts = opts || {};
+    var html =
+      '<div class="results-tiles" role="list" aria-label="Bugs eaten">';
     for (var i = 0; i < 5; i++) {
       var tier =
         puzzleList && puzzleList[i] ? puzzleList[i].tier : "easy";
       var kind = bugKindForTier(tier);
       var fed = marks && marks[i] === "fed";
+      var scale = kind === "dragonfly" ? 3 : kind === "firefly" ? 5 : 4;
+      var cls =
+        "results-tile" +
+        (fed ? " results-tile--fed" : " results-tile--esc") +
+        (opts.colourBlind ? " results-tile--cb" : "");
       html +=
-        '<div class="results-bug' +
-        (fed ? "" : " results-bug--esc") +
-        '" title="' +
+        '<div class="' +
+        cls +
+        '" role="listitem" title="' +
         kind +
         '">' +
-        bugSvg(kind, 3) +
-        "</div>";
+        '<div class="results-tile__box">' +
+        '<span class="results-tile__bug">' +
+        bugSvg(kind, scale) +
+        "</span>" +
+        '<span class="results-tile__mark" aria-hidden="true">' +
+        (fed ? "✓" : "✕") +
+        "</span></div>" +
+        '<span class="results-tile__tier">' +
+        spacedUpper(tier) +
+        "</span></div>";
     }
     return html + "</div>";
+  }
+
+  /** @deprecated use resultsTilesHtml */
+  function resultsBugsHtml(marks, puzzleList) {
+    return resultsTilesHtml(marks, puzzleList, {});
   }
 
   /** Frog + pad only — fauna lives in `.pond-fauna` (full pond layer). */
@@ -1824,6 +1923,9 @@
       log: LOG,
     },
     svgFromMap: svgFromMap,
+    drawPixelMap: drawPixelMap,
+    mapSize: mapSize,
+    colorFor: colorFor,
     dbugSvg: dbugSvg,
     lilySvg: lilySvg,
     beetleSvg: beetleSvg,
@@ -1836,6 +1938,7 @@
     bugKindForTier: bugKindForTier,
     tierChipLabel: tierChipLabel,
     resultsBugsHtml: resultsBugsHtml,
+    resultsTilesHtml: resultsTilesHtml,
     faunaHtml: faunaHtml,
     pondScene: pondScene,
     startSceneHtml: startSceneHtml,

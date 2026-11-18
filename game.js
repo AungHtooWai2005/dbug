@@ -2,6 +2,8 @@
   const MAX_STRIKES = 3;
   const BUGS_PER_DAY = 5;
   const STORAGE_KEY = "dbug:v1";
+  const FEEDBACK_LAST_KEY = "dbug:feedback:last";
+  const FEEDBACK_COOLDOWN_MS = 30000;
 
   const app = document.getElementById("app");
 
@@ -29,6 +31,14 @@
   let pendingResumeIp = null;
   let hatchInterval = null;
   let systemMediaBound = false;
+  let percentileInfo = null; // { betterThan, total } | null
+  let latestShareText = "";
+  let latestShareBlob = null;
+  let latestShareFile = null;
+  let latestShareUrl = null;
+  let shareCacheKeyValue = null;
+  let shareMaking = false;
+  let shareModalApi = null;
 
   let thinkingAccumSec = 0; // banked thinking time while paused
   let thinkingSegmentStart = null; // Date.now() while running; null if paused
@@ -419,6 +429,8 @@
     );
 
     phase = "results";
+    alreadyPlayed = false;
+    percentileInfo = null;
     if (typeof DbugSound !== "undefined") DbugSound.playJingle();
     render();
   }
@@ -563,6 +575,14 @@
   }
 
   function topBarHtml() {
+    if (phase === "results") {
+      return (
+        '<header class="top-bar top-bar--results">' +
+        '<div class="top-bar__spacer" aria-hidden="true"></div>' +
+        headerActionsHtml() +
+        "</header>"
+      );
+    }
     return (
       '<header class="top-bar">' +
       '<div class="top-bar__brand">' +
@@ -787,6 +807,7 @@
       settingsRadio("reduceMotion", "off", s.reduceMotion === "off", "Off") +
       "</div></fieldset>" +
       '<button type="button" id="settings-reset" class="settings-reset">Reset progress</button>' +
+      '<button type="button" id="settings-feedback" class="settings-feedback">Send feedback</button>' +
       "</form>"
     );
   }
@@ -800,8 +821,94 @@
     );
   }
 
+  function feedbackTypeRadio(value, checked, label) {
+    return (
+      '<label class="feedback-type">' +
+      '<input type="radio" name="fb-type" value="' +
+      value +
+      '"' +
+      (checked ? " checked" : "") +
+      "> " +
+      label +
+      "</label>"
+    );
+  }
+
+  function feedbackModalBodyHtml(opts) {
+    opts = opts || {};
+    var type = opts.type || "bug";
+    return (
+      '<form class="feedback-form" id="feedback-form" novalidate>' +
+      '<fieldset class="settings-fieldset">' +
+      "<legend>Type</legend>" +
+      '<div class="settings-row feedback-types" role="radiogroup" aria-label="Feedback type">' +
+      feedbackTypeRadio("bug", type === "bug", "Bug") +
+      feedbackTypeRadio(
+        "puzzle",
+        type === "puzzle",
+        "Puzzle is wrong or unfair"
+      ) +
+      feedbackTypeRadio("idea", type === "idea", "Idea") +
+      feedbackTypeRadio("other", type === "other", "Other") +
+      "</div></fieldset>" +
+      '<div class="feedback-field">' +
+      '<label for="fb-message">Message</label>' +
+      '<textarea id="fb-message" name="message" required maxlength="1000" rows="4" ' +
+      'placeholder="What happened?"></textarea>' +
+      "</div>" +
+      '<div class="feedback-field">' +
+      '<label for="fb-email">Email <span class="feedback-optional">(optional — only if you want a reply)</span></label>' +
+      '<input id="fb-email" name="email" type="email" autocomplete="email" ' +
+      'placeholder="you@example.com">' +
+      "</div>" +
+      '<div class="feedback-honeypot" aria-hidden="true">' +
+      '<label for="fb-company">Company</label>' +
+      '<input id="fb-company" name="company" type="text" tabindex="-1" autocomplete="off">' +
+      "</div>" +
+      '<p id="feedback-status" class="feedback-status" role="status" aria-live="polite" hidden></p>' +
+      '<button type="submit" id="feedback-send" class="feedback-send">S E N D</button>' +
+      "</form>"
+    );
+  }
+
+  function feedbackModalHtml() {
+    return modalShell(
+      "feedback-modal",
+      "feedback-title",
+      "Send feedback",
+      feedbackModalBodyHtml()
+    );
+  }
+
+  function shareModalBodyHtml() {
+    return (
+      '<div class="share-modal-body">' +
+      '<img id="share-modal-img" class="share-modal-image" alt="Dbug result card">' +
+      '<button type="button" id="share-copy-img" class="share-btn">C O P Y  I M A G E</button>' +
+      '<button type="button" id="share-download" class="share-btn share-btn--ghost">D O W N L O A D</button>' +
+      '<button type="button" id="share-copy-text" class="feedback-link">copy text instead</button>' +
+      '<p id="share-status" class="share-status" role="status" aria-live="polite"></p>' +
+      "</div>"
+    );
+  }
+
+  function shareModalHtml() {
+    return modalShell(
+      "share-modal",
+      "share-title",
+      "Share",
+      shareModalBodyHtml()
+    );
+  }
+
   function modalsHtml() {
-    return helpModalHtml() + statsModalHtml() + settingsModalHtml();
+    return (
+      helpModalHtml() +
+      statsModalHtml() +
+      settingsModalHtml() +
+      feedbackModalHtml() +
+      shareModalHtml()
+    );
   }
 
   function readSettingsForm(form) {
@@ -868,11 +975,91 @@
         resetProgress();
       });
     }
+    var fbBtn = modal.querySelector("#settings-feedback");
+    if (fbBtn) {
+      fbBtn.addEventListener("click", function (e) {
+        e.preventDefault();
+        openFeedbackModal({});
+      });
+    }
+  }
+
+  function currentPuzzleId() {
+    var p = puzzles && puzzles[bugIndex];
+    return p && p.id ? p.id : null;
+  }
+
+  function feedbackMeta() {
+    var cfg = typeof DbugConfig !== "undefined" ? DbugConfig : null;
+    return {
+      theme: resolvedTheme(),
+      userAgent: typeof navigator !== "undefined" ? navigator.userAgent : "",
+      screen:
+        (typeof window !== "undefined" ? window.innerWidth : 0) +
+        "x" +
+        (typeof window !== "undefined" ? window.innerHeight : 0),
+      appVersion: cfg && cfg.APP_VERSION ? String(cfg.APP_VERSION) : "1",
+    };
+  }
+
+  function feedbackCooldownRemaining() {
+    try {
+      var last = Number(localStorage.getItem(FEEDBACK_LAST_KEY) || 0);
+      if (!last) return 0;
+      var left = FEEDBACK_COOLDOWN_MS - (Date.now() - last);
+      return left > 0 ? left : 0;
+    } catch (e) {
+      return 0;
+    }
+  }
+
+  function markFeedbackSent() {
+    try {
+      localStorage.setItem(FEEDBACK_LAST_KEY, String(Date.now()));
+    } catch (e) {}
+  }
+
+  function postFeedback(payload) {
+    if (typeof DbugConfig === "undefined" || !DbugConfig.SUPABASE_ANON_KEY) {
+      return Promise.reject(new Error("no config"));
+    }
+    return fetch(supabaseUrl("feedback"), {
+      method: "POST",
+      headers: supabaseHeaders({ Prefer: "return=minimal" }),
+      body: JSON.stringify(payload),
+    }).then(function (res) {
+      if (!res.ok) {
+        return res.text().then(function (t) {
+          throw new Error("feedback " + res.status + " " + t);
+        });
+      }
+      return true;
+    });
+  }
+
+  var feedbackCloseTimer = null;
+  var feedbackOpenOpts = { type: "bug", puzzleId: null };
+  var feedbackModalApi = null;
+
+  function openFeedbackModal(opts) {
+    opts = opts || {};
+    feedbackOpenOpts = {
+      type: opts.type || "bug",
+      puzzleId:
+        opts.puzzleId != null ? opts.puzzleId : currentPuzzleId(),
+    };
+    if (feedbackModalApi && feedbackModalApi.open) {
+      feedbackModalApi.open();
+    }
   }
 
   var activeModalKeyHandler = null;
 
   function closeAllModals() {
+    if (feedbackCloseTimer) {
+      clearTimeout(feedbackCloseTimer);
+      feedbackCloseTimer = null;
+    }
     var nodes = document.querySelectorAll(".px-modal");
     for (var i = 0; i < nodes.length; i++) {
       nodes[i].hidden = true;
@@ -885,8 +1072,9 @@
 
   function bindPixelModal(modalId, openBtnId) {
     var modal = document.getElementById(modalId);
-    var openBtn = document.getElementById(openBtnId);
-    if (!modal || !openBtn) return;
+    var openBtn = openBtnId ? document.getElementById(openBtnId) : null;
+    if (!modal) return null;
+    if (openBtnId && !openBtn) return null;
 
     var card = modal.querySelector(".px-modal__card");
     var lastFocus = null;
@@ -899,6 +1087,7 @@
           )
         )
         .filter(function (el) {
+          if (el.closest && el.closest(".feedback-honeypot")) return false;
           return el.offsetParent !== null || el === document.activeElement;
         });
     }
@@ -928,6 +1117,10 @@
     }
 
     function open() {
+      if (feedbackCloseTimer) {
+        clearTimeout(feedbackCloseTimer);
+        feedbackCloseTimer = null;
+      }
       closeAllModals();
       lastFocus = document.activeElement;
       var body = modal.querySelector(".px-modal__body");
@@ -938,16 +1131,36 @@
         body.innerHTML = settingsModalBodyHtml();
         bindSettingsControls(modal);
       }
+      if (modalId === "feedback-modal" && body) {
+        body.innerHTML = feedbackModalBodyHtml(feedbackOpenOpts);
+        bindFeedbackForm(modal);
+      }
+      if (modalId === "share-modal" && body) {
+        body.innerHTML = shareModalBodyHtml();
+        var img = body.querySelector("#share-modal-img");
+        if (img && latestShareUrl) img.src = latestShareUrl;
+        bindShareModalActions(modal);
+      }
       modal.hidden = false;
       activeModalKeyHandler = onKey;
       document.addEventListener("keydown", onKey, true);
       var nodes = focusable();
-      var xBtn = modal.querySelector("[data-modal-close]");
-      if (xBtn) xBtn.focus();
-      else if (nodes.length) nodes[0].focus();
+      if (modalId === "feedback-modal") {
+        var msg = modal.querySelector("#fb-message");
+        if (msg) msg.focus();
+        else if (nodes.length) nodes[0].focus();
+      } else {
+        var xBtn = modal.querySelector("[data-modal-close]");
+        if (xBtn) xBtn.focus();
+        else if (nodes.length) nodes[0].focus();
+      }
     }
 
     function close() {
+      if (feedbackCloseTimer) {
+        clearTimeout(feedbackCloseTimer);
+        feedbackCloseTimer = null;
+      }
       modal.hidden = true;
       if (activeModalKeyHandler === onKey) {
         document.removeEventListener("keydown", onKey, true);
@@ -960,10 +1173,12 @@
       }
     }
 
-    openBtn.addEventListener("click", function (e) {
-      e.preventDefault();
-      open();
-    });
+    if (openBtn) {
+      openBtn.addEventListener("click", function (e) {
+        e.preventDefault();
+        open();
+      });
+    }
 
     modal.addEventListener("click", function (e) {
       if (e.target === modal) close();
@@ -982,12 +1197,140 @@
         e.stopPropagation();
       });
     }
+
+    return { open: open, close: close, modal: modal };
+  }
+
+  function setFeedbackStatus(modal, text, kind) {
+    var status = modal.querySelector("#feedback-status");
+    if (!status) return;
+    if (!text) {
+      status.hidden = true;
+      status.textContent = "";
+      status.className = "feedback-status";
+      return;
+    }
+    status.hidden = false;
+    status.textContent = text;
+    status.className =
+      "feedback-status" + (kind ? " feedback-status--" + kind : "");
+  }
+
+  function bindFeedbackForm(modal) {
+    var form = modal.querySelector("#feedback-form");
+    if (!form) return;
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var sendBtn = modal.querySelector("#feedback-send");
+      var messageEl = modal.querySelector("#fb-message");
+      var emailEl = modal.querySelector("#fb-email");
+      var honeyEl = modal.querySelector("#fb-company");
+      var typeEl = modal.querySelector('input[name="fb-type"]:checked');
+      var message = messageEl ? String(messageEl.value || "").trim() : "";
+      if (!message) {
+        setFeedbackStatus(modal, "message is required", "error");
+        if (messageEl) messageEl.focus();
+        return;
+      }
+      if (message.length > 1000) {
+        setFeedbackStatus(modal, "message is too long", "error");
+        return;
+      }
+      if (feedbackCooldownRemaining() > 0) {
+        setFeedbackStatus(
+          modal,
+          "couldn't send — try again later",
+          "error"
+        );
+        return;
+      }
+
+      var type = typeEl ? typeEl.value : "other";
+      var email = emailEl ? String(emailEl.value || "").trim() : "";
+      var honey = honeyEl ? String(honeyEl.value || "").trim() : "";
+
+      function succeed() {
+        markFeedbackSent();
+        setFeedbackStatus(modal, "thanks! dbug is on it 🐸", "ok");
+        if (sendBtn) {
+          sendBtn.disabled = true;
+          sendBtn.textContent = "S E N D";
+        }
+        feedbackCloseTimer = setTimeout(function () {
+          feedbackCloseTimer = null;
+          if (feedbackModalApi && feedbackModalApi.close) {
+            feedbackModalApi.close();
+          }
+        }, 2000);
+      }
+
+      if (sendBtn) {
+        sendBtn.disabled = true;
+        sendBtn.textContent = "S E N D I N G…";
+      }
+      setFeedbackStatus(modal, "", "");
+
+      // Honeypot filled → pretend success, do not POST
+      if (honey) {
+        succeed();
+        return;
+      }
+
+      var payload = {
+        type: type,
+        message: message,
+        day: dayIndex,
+        meta: feedbackMeta(),
+      };
+      if (feedbackOpenOpts.puzzleId) {
+        payload.puzzle_id = feedbackOpenOpts.puzzleId;
+      }
+      if (email) payload.email = email;
+
+      postFeedback(payload)
+        .then(function () {
+          succeed();
+        })
+        .catch(function () {
+          if (sendBtn) {
+            sendBtn.disabled = false;
+            sendBtn.textContent = "S E N D";
+          }
+          setFeedbackStatus(
+            modal,
+            "couldn't send — try again later",
+            "error"
+          );
+        });
+    });
   }
 
   function bindHeaderChrome() {
     bindPixelModal("help-modal", "help-btn");
     bindPixelModal("stats-modal", "stats-btn");
     bindPixelModal("settings-modal", "settings-btn");
+    feedbackModalApi = bindPixelModal("feedback-modal", null);
+    shareModalApi = bindPixelModal("share-modal", null);
+  }
+
+  function bindFeedbackTriggers() {
+    var resultsLink = document.getElementById("results-feedback");
+    if (resultsLink) {
+      resultsLink.addEventListener("click", function (e) {
+        e.preventDefault();
+        openFeedbackModal({});
+      });
+    }
+    var reportBtn = document.getElementById("report-puzzle");
+    if (reportBtn) {
+      reportBtn.addEventListener("click", function (e) {
+        e.preventDefault();
+        openFeedbackModal({
+          type: "puzzle",
+          puzzleId: currentPuzzleId(),
+        });
+      });
+    }
   }
 
   function shell(skyInner, pondInner) {
@@ -1049,21 +1392,33 @@
     );
   }
 
-  function spriteSlot() {
+  function spriteSlot(opts) {
+    opts = opts || {};
     var wide = isWideDesktop();
-    var opts = { wide: wide, results: phase === "results" };
-    if (phase === "results" || wide) {
-      opts.fat = true;
-      opts.frogScale = 8;
-      opts.padScale = wide ? 8 : 7;
+    var sceneOpts = {
+      wide: wide,
+      results: phase === "results" || !!opts.results,
+    };
+    if (opts.fat != null) {
+      sceneOpts.fat = !!opts.fat;
+      sceneOpts.frogScale = opts.fat ? (wide ? 10 : 8) : wide ? 7 : 6;
+      sceneOpts.padScale = opts.fat ? (wide ? 9 : 7) : wide ? 7 : 6;
+    } else if (phase === "results" || wide) {
+      sceneOpts.fat = true;
+      sceneOpts.frogScale = 8;
+      sceneOpts.padScale = wide ? 8 : 7;
     }
     var inner =
       typeof DbugSprites !== "undefined"
-        ? DbugSprites.pondScene(spriteMood(), opts)
+        ? DbugSprites.pondScene(spriteMood(), sceneOpts)
         : "";
+    var slotCls = "sprite-slot";
+    if (wide && phase !== "results") slotCls += " sprite-slot--wide";
+    if (phase === "results" || opts.results) slotCls += " sprite-slot--results";
+    if (sceneOpts.fat) slotCls += " sprite-slot--fat";
     return (
-      '<div class="sprite-slot' +
-      (wide ? " sprite-slot--wide" : "") +
+      '<div class="' +
+      slotCls +
       '" aria-hidden="true">' +
       inner +
       "</div>"
@@ -1098,6 +1453,134 @@
     return location.origin + path;
   }
 
+  function supabaseHeaders(extra) {
+    var cfg = typeof DbugConfig !== "undefined" ? DbugConfig : null;
+    var key = cfg && cfg.SUPABASE_ANON_KEY ? cfg.SUPABASE_ANON_KEY : "";
+    var headers = {
+      apikey: key,
+      Authorization: "Bearer " + key,
+      "Content-Type": "application/json",
+    };
+    if (extra) {
+      for (var k in extra) {
+        if (Object.prototype.hasOwnProperty.call(extra, k)) {
+          headers[k] = extra[k];
+        }
+      }
+    }
+    return headers;
+  }
+
+  function supabaseUrl(path) {
+    var cfg = typeof DbugConfig !== "undefined" ? DbugConfig : null;
+    var base =
+      cfg && cfg.SUPABASE_URL
+        ? cfg.SUPABASE_URL
+        : "https://lsvginqfuejcpqfdccjl.supabase.co/rest/v1/";
+    if (base.charAt(base.length - 1) !== "/") base += "/";
+    return base + path.replace(/^\//, "");
+  }
+
+  function submittedGuardKey(day) {
+    return "dbug:submitted:" + day;
+  }
+
+  function hasSubmittedResult(day) {
+    try {
+      return !!localStorage.getItem(submittedGuardKey(day));
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function markSubmittedResult(day) {
+    try {
+      localStorage.setItem(submittedGuardKey(day), "1");
+    } catch (e) {}
+  }
+
+  /** POST results once per day. Resolves true if inserted, false if skipped. */
+  function submitResultIfNeeded(day, fed, timeSeconds) {
+    if (hasSubmittedResult(day)) {
+      return Promise.resolve(false);
+    }
+    if (typeof DbugConfig === "undefined" || !DbugConfig.SUPABASE_ANON_KEY) {
+      return Promise.reject(new Error("no config"));
+    }
+    return fetch(supabaseUrl("results"), {
+      method: "POST",
+      headers: supabaseHeaders({ Prefer: "return=minimal" }),
+      body: JSON.stringify({
+        day: day,
+        fed: fed,
+        time_seconds: timeSeconds,
+      }),
+    }).then(function (res) {
+      if (!res.ok) {
+        return res.text().then(function (t) {
+          throw new Error("submit " + res.status + " " + t);
+        });
+      }
+      markSubmittedResult(day);
+      return true;
+    });
+  }
+
+  /** RPC percentile → { betterThan, total } or null */
+  function fetchPercentile(day, fed, timeSeconds) {
+    if (typeof DbugConfig === "undefined" || !DbugConfig.SUPABASE_ANON_KEY) {
+      return Promise.reject(new Error("no config"));
+    }
+    return fetch(supabaseUrl("rpc/percentile"), {
+      method: "POST",
+      headers: supabaseHeaders(),
+      body: JSON.stringify({
+        p_day: day,
+        p_fed: fed,
+        p_time: timeSeconds,
+      }),
+    }).then(function (res) {
+      if (!res.ok) {
+        return res.text().then(function (t) {
+          throw new Error("percentile " + res.status + " " + t);
+        });
+      }
+      return res.json();
+    }).then(function (data) {
+      var row = Array.isArray(data) ? data[0] : data;
+      if (!row || row.better_than == null || row.total == null) return null;
+      return {
+        betterThan: Number(row.better_than),
+        total: Number(row.total),
+      };
+    });
+  }
+
+  function percentileLineText() {
+    if (!percentileInfo || isNaN(percentileInfo.total)) return "";
+    if (percentileInfo.total < 20) {
+      return "early bird 🐸 — check back later";
+    }
+    return (
+      "better than " +
+      percentileInfo.betterThan +
+      "% of players today"
+    );
+  }
+
+  function shareTrophyPart() {
+    if (
+      !percentileInfo ||
+      isNaN(percentileInfo.total) ||
+      percentileInfo.total < 20 ||
+      isNaN(percentileInfo.betterThan)
+    ) {
+      return "";
+    }
+    var top = Math.max(0, Math.min(100, 100 - percentileInfo.betterThan));
+    return " · 🏆 top " + top + "%";
+  }
+
   function buildShareText() {
     var fed = marks.filter(function (m) {
       return m === "fed";
@@ -1118,11 +1601,255 @@
       fed +
       "/5\n" +
       bugs +
-      " · " +
+      " · ⏱️ " +
       timePart +
+      shareTrophyPart() +
       "\n" +
       siteUrl()
     );
+  }
+
+  function applyPercentileToResultsUI() {
+    if (phase !== "results") return;
+    var line = document.getElementById("percentile-line");
+    var text = percentileLineText();
+    if (line) {
+      if (text) {
+        line.hidden = false;
+        line.textContent = text;
+      } else {
+        line.hidden = true;
+        line.textContent = "";
+      }
+    }
+    latestShareText = buildShareText();
+    // Cache stays until SHARE; rebuilt only if percentile key changed.
+  }
+
+  function revokeShareUrl() {
+    if (latestShareUrl) {
+      try {
+        URL.revokeObjectURL(latestShareUrl);
+      } catch (e) {}
+      latestShareUrl = null;
+    }
+  }
+
+  function shareCaptionText() {
+    return (
+      "Dbug #" +
+      (dayIndex + 1) +
+      " · " +
+      fedCount() +
+      "/5 — " +
+      siteUrl()
+    );
+  }
+
+  function currentShareCacheKey() {
+    var p = percentileInfo;
+    return (
+      (p && !isNaN(p.betterThan) ? p.betterThan : "x") +
+      ":" +
+      (p && !isNaN(p.total) ? p.total : "x")
+    );
+  }
+
+  function shareOptsForRender() {
+    return {
+      dayIndex: dayIndex,
+      fed: fedCount(),
+      marks: marks,
+      puzzles: puzzles,
+      strikes: strikes,
+      timeSeconds: elapsedSeconds(),
+      zen: !!(settings && settings.zen),
+      colourBlind: !!(settings && settings.colourBlind),
+      percentile: percentileInfo,
+      url: siteUrl(),
+    };
+  }
+
+  function getOrBuildShareImage() {
+    latestShareText = buildShareText();
+    var key = currentShareCacheKey();
+    if (
+      latestShareBlob &&
+      latestShareFile &&
+      shareCacheKeyValue === key
+    ) {
+      return Promise.resolve({
+        blob: latestShareBlob,
+        file: latestShareFile,
+      });
+    }
+    if (typeof DbugShare === "undefined") {
+      return Promise.reject(new Error("no share module"));
+    }
+    return DbugShare.renderShareImage(shareOptsForRender()).then(
+      function (pack) {
+        latestShareBlob = pack.blob;
+        latestShareFile = pack.file;
+        shareCacheKeyValue = key;
+        return pack;
+      }
+    );
+  }
+
+  function bindShareModalActions(modal) {
+    var copyImgBtn = modal.querySelector("#share-copy-img");
+    var dlBtn = modal.querySelector("#share-download");
+    var copyTextBtn = modal.querySelector("#share-copy-text");
+    var status = modal.querySelector("#share-status");
+
+    function flashStatus(msg) {
+      if (!status) return;
+      status.textContent = msg || "";
+      if (!msg) return;
+      setTimeout(function () {
+        if (status.textContent === msg) status.textContent = "";
+      }, 2000);
+    }
+
+    if (copyImgBtn) {
+      copyImgBtn.addEventListener("click", function () {
+        copyShareImage().then(function (ok) {
+          flashStatus(ok ? "C O P I E D  ✓" : "Couldn't copy image");
+          if (ok) {
+            copyImgBtn.textContent = "C O P I E D  ✓";
+            setTimeout(function () {
+              copyImgBtn.textContent = "C O P Y  I M A G E";
+            }, 2000);
+          }
+        });
+      });
+    }
+    if (dlBtn) {
+      dlBtn.addEventListener("click", function () {
+        downloadShareImage();
+      });
+    }
+    if (copyTextBtn) {
+      copyTextBtn.addEventListener("click", function () {
+        copyShareText(latestShareText || buildShareText());
+      });
+    }
+  }
+
+  function openShareDesktopPopup() {
+    if (!latestShareBlob) return;
+    revokeShareUrl();
+    latestShareUrl = URL.createObjectURL(latestShareBlob);
+    if (shareModalApi && shareModalApi.open) {
+      shareModalApi.open();
+    }
+  }
+
+  function wireShareButton() {
+    var shareBtn = document.getElementById("share-btn");
+    if (!shareBtn) return;
+    shareBtn.addEventListener("click", function () {
+      if (shareMaking) return;
+      shareMaking = true;
+      shareBtn.disabled = true;
+      shareBtn.textContent = "M A K I N G…";
+      getOrBuildShareImage()
+        .then(function (pack) {
+          var can =
+            typeof DbugShare !== "undefined" &&
+            DbugShare.canShareFile(pack.file);
+          if (can) {
+            return navigator
+              .share({
+                files: [pack.file],
+                text: shareCaptionText(),
+              })
+              .catch(function (err) {
+                if (err && err.name === "AbortError") return;
+                openShareDesktopPopup();
+              });
+          }
+          openShareDesktopPopup();
+        })
+        .catch(function () {
+          shareBtn.textContent = "S H A R E";
+          var status = document.getElementById("share-btn-status");
+          if (status) status.textContent = "Couldn't make image";
+        })
+        .then(function () {
+          shareMaking = false;
+          shareBtn.disabled = false;
+          shareBtn.textContent = "S H A R E";
+        });
+    });
+  }
+
+  function copyShareImage() {
+    if (!latestShareBlob) return Promise.resolve(false);
+    if (
+      navigator.clipboard &&
+      window.ClipboardItem &&
+      navigator.clipboard.write
+    ) {
+      try {
+        var item = new ClipboardItem({
+          "image/png": Promise.resolve(latestShareBlob),
+        });
+        return navigator.clipboard.write([item]).then(
+          function () {
+            return true;
+          },
+          function () {
+            return false;
+          }
+        );
+      } catch (e) {
+        return Promise.resolve(false);
+      }
+    }
+    return Promise.resolve(false);
+  }
+
+  function downloadShareImage() {
+    if (!latestShareBlob) return;
+    var a = document.createElement("a");
+    var url = URL.createObjectURL(latestShareBlob);
+    a.href = url;
+    a.download = "dbug-" + (dayIndex + 1) + ".png";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () {
+      try {
+        URL.revokeObjectURL(url);
+      } catch (e) {}
+    }, 1000);
+  }
+
+  /**
+   * Submit today's result at most once, then (re)fetch percentile.
+   * Failures are silent — results UI stays usable offline.
+   */
+  function refreshPercentile() {
+    var fed = fedCount();
+    var time = elapsedSeconds();
+    var day = dayIndex;
+
+    submitResultIfNeeded(day, fed, time)
+      .catch(function () {
+        /* insert failed — still try percentile */
+      })
+      .then(function () {
+        return fetchPercentile(day, fed, time);
+      })
+      .then(function (info) {
+        percentileInfo = info;
+        applyPercentileToResultsUI();
+      })
+      .catch(function () {
+        percentileInfo = null;
+        applyPercentileToResultsUI();
+      });
   }
 
   function clearHatchTick() {
@@ -1160,6 +1887,18 @@
   function setAppMode(mode) {
     document.body.classList.toggle("body--start", mode === "start");
     app.classList.toggle("app--start", mode === "start");
+    app.classList.toggle("app--results", mode === "results");
+  }
+
+  function startResultsHatchTick() {
+    clearHatchTick();
+    hatchInterval = setInterval(function () {
+      var el = document.getElementById("results-hatch");
+      if (el) {
+        el.textContent =
+          "new bugs hatch in " + formatHatchCountdown();
+      }
+    }, 1000);
   }
 
   function leaveStartScreen(then) {
@@ -1278,15 +2017,19 @@
       renderStart();
       return;
     }
-    setAppMode("game");
     if (phase === "results") {
+      setAppMode("results");
       renderResults();
-    } else if (phase === "reveal") {
-      renderReveal();
     } else {
-      renderPlaying();
+      setAppMode("game");
+      if (phase === "reveal") {
+        renderReveal();
+      } else {
+        renderPlaying();
+      }
     }
     bindHeaderChrome();
+    bindFeedbackTriggers();
     if (typeof DbugSprites === "undefined") return;
     if (phase === "results") return;
     DbugSprites.startEyeTracking();
@@ -1390,6 +2133,9 @@
         escapeHtml(puzzle.explanation) +
         "</p>" +
         '<button id="next" type="button">Next bug ▶</button>' +
+        '<p class="feedback-inline">' +
+        '<button type="button" id="report-puzzle" class="feedback-link">⚑ report this puzzle</button>' +
+        "</p>" +
         "</div>" +
         spriteSlot()
     );
@@ -1417,69 +2163,99 @@
     render();
   }
 
+  function resultsStatsPanelHtml() {
+    var timeStr =
+      settings && settings.zen ? "ZEN" : formatTime(elapsedSeconds());
+    return (
+      '<div class="results-stats" role="group" aria-label="Run stats">' +
+      '<div class="results-stat">' +
+      '<span class="results-stat__k">T I M E</span>' +
+      '<span class="results-stat__v results-stat__v--time">' +
+      escapeHtml(timeStr) +
+      "</span></div>" +
+      '<div class="results-stat">' +
+      '<span class="results-stat__k">S T R E A K</span>' +
+      '<span class="results-stat__v results-stat__v--streak">' +
+      streak +
+      "</span></div>" +
+      '<div class="results-stat">' +
+      '<span class="results-stat__k">S T R I K E S</span>' +
+      '<span class="results-stat__v results-stat__v--strikes">' +
+      strikes +
+      "</span></div></div>"
+    );
+  }
+
   function renderResults() {
-    const fed = fedCount();
-    const markLine = marks
-      .map(function (m) {
-        return m === "fed" ? "✓" : "✕";
-      })
-      .join(" ");
-    const share = buildShareText();
+    var fed = fedCount();
+    var share = buildShareText();
+    var fat = fed >= 4;
+    var logoScale = isWideDesktop() ? 10 : 8;
+    var tiles =
+      typeof DbugSprites !== "undefined"
+        ? DbugSprites.resultsTilesHtml(marks, puzzles, {
+            colourBlind: !!(settings && settings.colourBlind),
+          })
+        : "";
 
     app.innerHTML = shell(
-      '<div class="results-logo">' +
-        logoHtml(8, "logo-wrap--results") +
+      "",
+      '<div class="results">' +
+        '<div class="results-logo">' +
+        logoHtml(logoScale, "logo-wrap--results") +
         '<p class="results-day">#' +
         (dayIndex + 1) +
-        "</p>" +
-        "</div>",
-      '<div class="pond-ui">' +
+        "</p></div>" +
         (alreadyPlayed
-          ? "<p><em>Already played today — showing your result.</em></p>"
+          ? '<p class="results-revisit">already  played  today</p>'
           : "") +
-        '<p class="label">Bugs eaten</p>' +
-        "<h2>" +
+        '<p class="results-eaten-label">B U G S  E A T E N</p>' +
+        '<p class="results-score">' +
+        '<span class="results-score__n">' +
         fed +
-        " / 5</h2>" +
-        "<p>" +
-        markLine +
+        '</span><span class="results-score__of"> / 5</span></p>' +
+        tiles +
+        resultsStatsPanelHtml() +
+        '<p id="percentile-line" class="percentile-line"' +
+        (percentileLineText() ? "" : " hidden") +
+        ">" +
+        escapeHtml(percentileLineText()) +
         "</p>" +
-        (typeof DbugSprites !== "undefined"
-          ? DbugSprites.resultsBugsHtml(marks, puzzles)
-          : "") +
-        "<p>Time: " +
-        formatTime(elapsedSeconds()) +
-        " · Streak: " +
-        streak +
-        ' · Strikes: <span class="strike-num">' +
-        strikes +
-        "</span></p>" +
-        '<pre id="share-preview">' +
-        escapeHtml(share) +
-        "</pre>" +
-        '<button id="copy" type="button">Copy result</button>' +
-        '<span id="copy-status"></span>' +
-        '<p class="tagline">new bugs hatch tomorrow · dbug #' +
-        (dayIndex + 2) +
-        "</p>" +
+        spriteSlot({ results: true, fat: fat }) +
+        '<div class="share-card">' +
+        '<button type="button" id="share-btn" class="share-btn">S H A R E</button>' +
+        '<p id="share-btn-status" class="share-status" role="status" aria-live="polite"></p>' +
         "</div>" +
-        spriteSlot()
+        '<p class="feedback-inline">' +
+        '<button type="button" id="results-feedback" class="feedback-link">send feedback</button>' +
+        "</p>" +
+        '<p class="results-hatch" id="results-hatch">new bugs hatch in ' +
+        formatHatchCountdown() +
+        "</p></div>"
     );
 
-    document.getElementById("copy").addEventListener("click", function () {
-      copyShareText(share);
-    });
+    latestShareText = share;
+    wireShareButton();
+    startResultsHatchTick();
+    refreshPercentile();
   }
 
   function copyShareText(text) {
-    const status = document.getElementById("copy-status");
+    const status =
+      document.getElementById("share-status") ||
+      document.getElementById("share-btn-status");
 
     function ok() {
-      if (status) status.textContent = "Copied!";
+      if (status) status.textContent = "C O P I E D  ✓";
+      setTimeout(function () {
+        if (status && status.textContent === "C O P I E D  ✓") {
+          status.textContent = "";
+        }
+      }, 2000);
     }
 
     function fail() {
-      if (status) status.textContent = "Could not copy — select the text above.";
+      if (status) status.textContent = "Could not copy text";
     }
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1522,6 +2298,7 @@
     phase = "results";
     alreadyPlayed = true;
     resumed = false;
+    percentileInfo = null;
     clearTimerTick();
     render();
   }
