@@ -17,6 +17,7 @@
   let storageError = false;
   let resumed = false;
   let alreadyPlayed = false;
+  let muted = false;
 
   let runStartedAt = 0;
   let finalElapsedSec = null; // set when the run ends
@@ -73,6 +74,7 @@
       lastResult: null,
       streak: 0,
       inProgress: null,
+      muted: false,
     };
   }
 
@@ -205,9 +207,11 @@
       lastResult: { fed: fed, marks: marks.slice(), time: time },
       streak: nextStreak,
       inProgress: null,
+      muted: muted,
     });
 
     phase = "results";
+    if (typeof DbugSound !== "undefined") DbugSound.playJingle();
     render();
   }
 
@@ -244,7 +248,14 @@
       if (mark === "fed") glyph = "✓";
       else if (mark === "esc") glyph = "✕";
 
-      html += '<span class="' + cls + '">' + glyph + "</span>";
+      html +=
+        '<span class="' +
+        cls +
+        '" data-sq="' +
+        i +
+        '">' +
+        glyph +
+        "</span>";
     }
     html += "</div>";
     return html;
@@ -285,15 +296,47 @@
       html +=
         '<span class="sq sq--strike' +
         (i < strikes ? " sq--strike-on" : "") +
+        '" data-strike="' +
+        i +
         '"></span>';
     }
     html += "</div></div>";
     return html;
   }
 
+  function muteButtonHtml() {
+    return (
+      '<button type="button" id="mute-btn" class="mute-btn" aria-pressed="' +
+      (muted ? "true" : "false") +
+      '" aria-label="' +
+      (muted ? "Unmute sound" : "Mute sound") +
+      '">' +
+      (muted ? "Mute" : "Snd") +
+      "</button>"
+    );
+  }
+
+  function bindMuteButton() {
+    var btn = document.getElementById("mute-btn");
+    if (!btn) return;
+    btn.addEventListener("click", function (e) {
+      e.preventDefault();
+      if (typeof DbugSound !== "undefined") DbugSound.unlock();
+      muted = !muted;
+      if (typeof DbugSound !== "undefined") DbugSound.setMuted(muted);
+      updateStorage({ muted: muted });
+      btn.textContent = muted ? "Mute" : "Snd";
+      btn.setAttribute("aria-pressed", muted ? "true" : "false");
+      btn.setAttribute("aria-label", muted ? "Unmute sound" : "Mute sound");
+      btn.classList.toggle("mute-btn--on", muted);
+    });
+    btn.classList.toggle("mute-btn--on", muted);
+  }
+
   function shell(skyInner, pondInner) {
     return (
       storageBanner() +
+      muteButtonHtml() +
       '<div class="sky">' +
       skyInner +
       "</div>" +
@@ -320,9 +363,16 @@
   }
 
   function playRevealFx() {
+    if (typeof DbugSound !== "undefined") {
+      if (lastCorrect) DbugSound.playCorrect();
+      else DbugSound.playWrong();
+    }
     if (typeof DbugSprites === "undefined") return;
-    if (lastCorrect) DbugSprites.playCorrectFx();
-    else DbugSprites.playWrongFx(app);
+    if (lastCorrect) DbugSprites.playCorrectFx({ bugIndex: bugIndex });
+    else
+      DbugSprites.playWrongFx(app, {
+        strikeIndex: Math.max(0, strikes - 1),
+      });
   }
 
   function siteUrl() {
@@ -357,13 +407,12 @@
   function render() {
     if (phase === "results") {
       renderResults();
-      return;
-    }
-    if (phase === "reveal") {
+    } else if (phase === "reveal") {
       renderReveal();
-      return;
+    } else {
+      renderPlaying();
     }
-    renderPlaying();
+    bindMuteButton();
   }
 
   function renderPlaying() {
@@ -377,7 +426,7 @@
         "<p>Tier: " +
         escapeHtml(puzzle.tier) +
         "</p>" +
-        '<pre id="snippet">' +
+        '<pre id="snippet" class="code-card">' +
         escapeHtml(puzzle.code) +
         "</pre>" +
         spriteSlot() +
@@ -432,6 +481,9 @@
       hudBar(),
       strikesRow() +
         (resumed ? "<p><em>Resumed your run.</em></p>" : "") +
+        '<pre id="snippet" class="code-card">' +
+        escapeHtml(puzzle.code) +
+        "</pre>" +
         outcome +
         "<p>You: <code>" +
         escapeHtml(lastGuess) +
@@ -620,6 +672,9 @@
 
       const store = readStorage();
       const ip = store.inProgress;
+
+      muted = !!store.muted;
+      if (typeof DbugSound !== "undefined") DbugSound.setMuted(muted);
 
       // Stale in-progress from another day — drop it.
       // Use sameDay() so day 0 is handled correctly.

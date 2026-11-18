@@ -298,60 +298,211 @@
     );
   }
 
-  /** Correct: tongue flick (~300ms) + bug disappears. */
-  function playCorrectFx() {
+  function popProgressSquare(bugIndex) {
+    var sq = document.querySelector(
+      '.progress [data-sq="' + bugIndex + '"]'
+    );
+    if (!sq) return;
+    sq.classList.remove("sq--pop");
+    void sq.offsetWidth;
+    sq.classList.add("sq--pop");
+  }
+
+  function spawnPlusOne(anchor) {
+    var host = document.querySelector(".pond-life") || document.body;
+    var el = document.createElement("div");
+    el.className = "plus-one";
+    el.textContent = "+1";
+    host.appendChild(el);
+
+    if (anchor && host.getBoundingClientRect) {
+      var hr = host.getBoundingClientRect();
+      var ar = anchor.getBoundingClientRect();
+      el.style.left = ar.left + ar.width / 2 - hr.left + "px";
+      el.style.top = ar.top - hr.top + "px";
+    } else {
+      el.style.left = "50%";
+      el.style.top = "40%";
+    }
+
+    setTimeout(function () {
+      if (el.parentNode) el.parentNode.removeChild(el);
+    }, 500);
+  }
+
+  /**
+   * Correct juice (~400ms ease-out):
+   * squish → tongue stretch to bug + retract → gulp → +1 float → progress pop
+   */
+  function playCorrectFx(opts) {
+    opts = opts || {};
     var frog = document.querySelector(".sprite-stage__frog");
+    var stage = document.querySelector(".sprite-stage");
+    var pond = document.querySelector(".pond-life");
     var bug = pickActorBug();
     var scale = frog
       ? parseInt(frog.getAttribute("data-scale"), 10) || 6
       : 6;
+    var bugIndex = opts.bugIndex != null ? opts.bugIndex : 0;
 
     if (prefersReducedMotion()) {
       if (bug) bug.classList.add("pond-bug--gone");
       if (frog) frog.innerHTML = dbugSvg("happy", scale);
+      popProgressSquare(bugIndex);
       return;
     }
 
-    if (bug) {
-      bug.classList.add("pond-bug--eaten");
+    // 0ms — anticipation squish
+    if (frog) {
+      frog.classList.remove("frog--squish", "frog--gulp");
+      void frog.offsetWidth;
+      frog.classList.add("frog--squish");
+      frog.innerHTML = dbugSvg("happy", scale);
     }
 
-    if (!frog) return;
-    var frames = ["tongue1", "tongue2", "tongue1", "happy"];
-    var i = 0;
-    var stepMs = 75; // 4 frames ≈ 300ms
+    // ~70ms — tongue out toward bug; reel bug in
+    setTimeout(function () {
+      if (frog) {
+        frog.classList.remove("frog--squish");
+        frog.innerHTML = dbugSvg("tongue1", scale);
+      }
 
-    function tick() {
-      if (i >= frames.length) return;
-      frog.innerHTML = dbugSvg(frames[i], scale);
-      i += 1;
-      if (i < frames.length) setTimeout(tick, stepMs);
-    }
-    tick();
+      if (pond && bug && stage) {
+        var pr = pond.getBoundingClientRect();
+        var fr = frog
+          ? frog.getBoundingClientRect()
+          : stage.getBoundingClientRect();
+        var br = bug.getBoundingClientRect();
+        var x1 = fr.left + fr.width * 0.5 - pr.left;
+        var y1 = fr.top + fr.height * 0.45 - pr.top;
+        var x2 = br.left + br.width * 0.5 - pr.left;
+        var y2 = br.top + br.height * 0.5 - pr.top;
+        var dx = x2 - x1;
+        var dy = y2 - y1;
+        var len = Math.sqrt(dx * dx + dy * dy) || 1;
+        var angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+
+        var lash = document.createElement("div");
+        lash.className = "tongue-lash";
+        lash.style.left = x1 + "px";
+        lash.style.top = y1 + "px";
+        lash.style.width = "0px";
+        lash.style.transform = "rotate(" + angle + "deg)";
+        pond.appendChild(lash);
+        void lash.offsetWidth;
+        lash.style.width = len + "px";
+        lash.classList.add("tongue-lash--out");
+
+        bug.style.setProperty("--reel-x", x1 - (br.left + br.width / 2 - pr.left) + "px");
+        bug.style.setProperty("--reel-y", y1 - (br.top + br.height / 2 - pr.top) + "px");
+        bug.classList.add("pond-bug--reel");
+
+        setTimeout(function () {
+          if (frog) frog.innerHTML = dbugSvg("tongue2", scale);
+          lash.classList.add("tongue-lash--retract");
+          lash.style.width = "0px";
+        }, 90);
+
+        setTimeout(function () {
+          if (lash.parentNode) lash.parentNode.removeChild(lash);
+        }, 200);
+      } else if (bug) {
+        bug.classList.add("pond-bug--eaten");
+        if (frog) frog.innerHTML = dbugSvg("tongue2", scale);
+      }
+    }, 70);
+
+    // ~260ms — gulp squash/stretch, bug gone, happy face
+    setTimeout(function () {
+      if (bug) {
+        bug.classList.remove("pond-bug--reel");
+        bug.classList.add("pond-bug--gone");
+      }
+      if (frog) {
+        frog.innerHTML = dbugSvg("happy", scale);
+        frog.classList.add("frog--gulp");
+      }
+      spawnPlusOne(frog || stage);
+    }, 260);
+
+    // ~320ms — progress square pops green
+    setTimeout(function () {
+      popProgressSquare(bugIndex);
+    }, 320);
+
+    // cleanup gulp class
+    setTimeout(function () {
+      if (frog) frog.classList.remove("frog--gulp", "frog--squish");
+    }, 420);
   }
 
-  /** Wrong: sad frog (already rendered) + shake (~200ms) + bug flies away. */
-  function playWrongFx(rootEl) {
+  function flashStrike(strikeIndex) {
+    var sq = document.querySelector(
+      '.strikes-sqs [data-strike="' + strikeIndex + '"]'
+    );
+    if (!sq) return;
+    sq.classList.add("sq--strike-on", "sq--strike-flash");
+    setTimeout(function () {
+      sq.classList.remove("sq--strike-flash");
+    }, 420);
+  }
+
+  /**
+   * Wrong juice: zigzag flee, frog flinch → sad, code card shake, strike flash.
+   */
+  function playWrongFx(rootEl, opts) {
+    opts = opts || {};
+    var frog = document.querySelector(".sprite-stage__frog");
     var bug = pickActorBug();
+    var card =
+      document.getElementById("snippet") ||
+      document.querySelector(".code-card");
+    var scale = frog
+      ? parseInt(frog.getAttribute("data-scale"), 10) || 6
+      : 6;
+    var strikeIndex =
+      opts.strikeIndex != null ? opts.strikeIndex : 0;
 
     if (prefersReducedMotion()) {
       if (bug) bug.classList.add("pond-bug--gone");
+      if (frog) frog.innerHTML = dbugSvg("sad", scale);
+      flashStrike(strikeIndex);
       return;
     }
 
-    if (rootEl) {
-      rootEl.classList.remove("shake");
-      // reflow so re-adding restarts the animation
-      void rootEl.offsetWidth;
-      rootEl.classList.add("shake");
+    // Frog flinches, then settles on sad
+    if (frog) {
+      frog.innerHTML = dbugSvg("happy", scale);
+      frog.classList.remove("frog--flinch");
+      void frog.offsetWidth;
+      frog.classList.add("frog--flinch");
       setTimeout(function () {
-        rootEl.classList.remove("shake");
-      }, 220);
+        frog.innerHTML = dbugSvg("sad", scale);
+      }, 110);
+      setTimeout(function () {
+        frog.classList.remove("frog--flinch");
+      }, 320);
     }
 
+    // Bug zigzags off-screen
     if (bug) {
-      bug.classList.add("pond-bug--flee");
+      bug.classList.remove("pond-bug--flee", "pond-bug--zigzag");
+      void bug.offsetWidth;
+      bug.classList.add("pond-bug--zigzag");
     }
+
+    // Code card horizontal shake
+    if (card) {
+      card.classList.remove("code-shake");
+      void card.offsetWidth;
+      card.classList.add("code-shake");
+      setTimeout(function () {
+        card.classList.remove("code-shake");
+      }, 280);
+    }
+
+    // Strike square flashes red
+    flashStrike(strikeIndex);
   }
 
   global.DbugSprites = {

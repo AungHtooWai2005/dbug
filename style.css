@@ -101,6 +101,41 @@ body {
   background: transparent;
 }
 
+/* —— Mute (juice a) —— */
+#app button.mute-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 20;
+  display: inline-block;
+  width: auto;
+  min-width: 44px;
+  min-height: 32px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 2px solid var(--water-line);
+  background: var(--deep);
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+#app button.mute-btn:hover,
+#app button.mute-btn:focus-visible {
+  border-color: var(--frog);
+  color: var(--frog);
+  outline: none;
+}
+
+#app button.mute-btn.mute-btn--on {
+  border-color: var(--strike-text);
+  color: var(--strike-text);
+}
+
 /* —— Sky strip (HUD) —— */
 .sky {
   position: relative;
@@ -429,7 +464,9 @@ body {
   left: 50%;
   bottom: 22px; /* sits on the pad */
   transform: translateX(-50%);
+  transform-origin: center bottom;
   line-height: 0;
+  will-change: transform;
 }
 
 .sprite-stage--fat .sprite-stage__frog {
@@ -441,9 +478,49 @@ body {
   image-rendering: pixelated;
 }
 
-/* Correct: bug vanishes into Dbug */
+/* Correct juice: anticipation squish */
+.sprite-stage__frog.frog--squish {
+  animation: frog-squish 70ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+/* Correct juice: gulp squash / stretch */
+.sprite-stage__frog.frog--gulp {
+  animation: frog-gulp 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Tongue beam from mouth toward bug */
+.tongue-lash {
+  position: absolute;
+  z-index: 4;
+  height: 5px;
+  margin-top: -2px;
+  background: linear-gradient(
+    90deg,
+    #ff8fab 0%,
+    #ff8fab 70%,
+    rgba(255, 143, 171, 0.2) 100%
+  );
+  border-radius: 1px;
+  transform-origin: left center;
+  pointer-events: none;
+  transition: width 90ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  box-shadow: 0 0 6px rgba(255, 143, 171, 0.45);
+}
+
+.tongue-lash--retract {
+  transition: width 100ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Bug reeled into the mouth along the tongue */
+.pond-bug--reel {
+  animation: bug-reel 180ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards !important;
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* Correct: bug vanishes into Dbug (fallback) */
 .pond-bug--eaten {
-  animation: bug-eaten 280ms ease-in forwards !important;
+  animation: bug-eaten 280ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards !important;
   pointer-events: none;
 }
 
@@ -452,11 +529,54 @@ body {
   visibility: hidden;
 }
 
-/* Wrong: bug flies up and away */
+/* +1 float */
+.plus-one {
+  position: absolute;
+  z-index: 6;
+  margin-left: -12px;
+  color: var(--frog);
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  pointer-events: none;
+  animation: plus-one-float 400ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  text-shadow: 0 0 8px rgba(111, 217, 154, 0.45);
+}
+
+/* Progress square pop */
+.sq--pop {
+  animation: sq-pop 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Wrong: bug flies up and away (legacy) */
 .pond-bug--flee {
   animation: bug-flee 420ms ease-in forwards !important;
   pointer-events: none;
   z-index: 5;
+}
+
+/* Wrong: zigzag off-screen */
+.pond-bug--zigzag {
+  animation: bug-zigzag 480ms cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* Wrong: frog flinch */
+.sprite-stage__frog.frog--flinch {
+  animation: frog-flinch 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Wrong: code card horizontal shake */
+.code-card.code-shake,
+#snippet.code-shake {
+  animation: code-shake 260ms linear;
+}
+
+/* Wrong: strike flash */
+.sq--strike-flash {
+  animation: strike-flash 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @keyframes pond-drift {
@@ -481,6 +601,42 @@ body {
   }
 }
 
+@keyframes frog-squish {
+  0% {
+    transform: translateX(-50%) scale(1, 1);
+  }
+  100% {
+    transform: translateX(-50%) scale(1.12, 0.82);
+  }
+}
+
+@keyframes frog-gulp {
+  0% {
+    transform: translateX(-50%) scale(1, 1);
+  }
+  40% {
+    transform: translateX(-50%) scale(1.18, 0.78);
+  }
+  70% {
+    transform: translateX(-50%) scale(0.9, 1.12);
+  }
+  100% {
+    transform: translateX(-50%) scale(1, 1);
+  }
+}
+
+@keyframes bug-reel {
+  0% {
+    opacity: 0.75;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(var(--reel-x, 0), var(--reel-y, 0))
+      scale(0.25);
+  }
+}
+
 @keyframes bug-eaten {
   0% {
     opacity: 0.65;
@@ -492,6 +648,33 @@ body {
   }
 }
 
+@keyframes plus-one-float {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 8px) scale(0.7);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -36px) scale(1);
+  }
+}
+
+@keyframes sq-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  55% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
 @keyframes bug-flee {
   0% {
     opacity: 0.7;
@@ -500,6 +683,86 @@ body {
   100% {
     opacity: 0;
     transform: translate(-50%, -50%) translate(28px, -90px) rotate(-25deg);
+  }
+}
+
+@keyframes bug-zigzag {
+  0% {
+    opacity: 0.75;
+    transform: translate(-50%, -50%) translate(0, 0) rotate(0deg);
+  }
+  20% {
+    opacity: 0.7;
+    transform: translate(-50%, -50%) translate(14px, -18px) rotate(-12deg);
+  }
+  40% {
+    opacity: 0.55;
+    transform: translate(-50%, -50%) translate(-12px, -40px) rotate(14deg);
+  }
+  65% {
+    opacity: 0.35;
+    transform: translate(-50%, -50%) translate(22px, -72px) rotate(-18deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(-8px, -120px) rotate(10deg);
+  }
+}
+
+@keyframes frog-flinch {
+  0% {
+    transform: translateX(-50%) translate(0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translateX(-50%) translate(-5px, 2px) rotate(-6deg);
+  }
+  50% {
+    transform: translateX(-50%) translate(4px, 1px) rotate(5deg);
+  }
+  75% {
+    transform: translateX(-50%) translate(-2px, 0) rotate(-2deg);
+  }
+  100% {
+    transform: translateX(-50%) translate(0, 0) rotate(0deg);
+  }
+}
+
+@keyframes code-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  15% {
+    transform: translateX(-6px);
+  }
+  30% {
+    transform: translateX(6px);
+  }
+  45% {
+    transform: translateX(-5px);
+  }
+  60% {
+    transform: translateX(4px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+}
+
+@keyframes strike-flash {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(255, 107, 107, 0);
+  }
+  35% {
+    transform: scale(1.35);
+    box-shadow: 0 0 12px 2px rgba(255, 107, 107, 0.65);
+    background: #ff6b6b;
+    border-color: #ff8f8f;
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(255, 107, 107, 0);
   }
 }
 
@@ -537,10 +800,32 @@ body {
   }
 
   .pond-bug--eaten,
-  .pond-bug--flee {
+  .pond-bug--flee,
+  .pond-bug--zigzag,
+  .pond-bug--reel,
+  .sprite-stage__frog.frog--squish,
+  .sprite-stage__frog.frog--gulp,
+  .sprite-stage__frog.frog--flinch,
+  .plus-one,
+  .sq--pop,
+  .sq--strike-flash,
+  .tongue-lash,
+  .code-card.code-shake,
+  #snippet.code-shake {
     animation: none !important;
+    transition: none !important;
+  }
+
+  .pond-bug--eaten,
+  .pond-bug--flee,
+  .pond-bug--zigzag,
+  .pond-bug--reel {
     opacity: 0 !important;
     visibility: hidden;
+  }
+
+  .tongue-lash {
+    display: none !important;
   }
 
   #app.shake {
@@ -684,6 +969,7 @@ body {
   font-size: 11px;
   font-weight: 700;
   line-height: 1;
+  transform-origin: center center;
 }
 
 .sq--fed {
