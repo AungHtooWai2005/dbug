@@ -1,5 +1,5 @@
 {
-  "launchDate": "2026-12-01",
+  "launchDate": "2026-11-18",
   "days": [
     [
       {
@@ -50,7 +50,7 @@
         "id": "modulo",
         "tier": "easy",
         "code": "print(7 % 3)",
-        "explanation": "% gives the remainder. 7 = 3 × 2 + 1, so the remainder is 1.",
+        "explanation": "% gives the remainder. 7 = 3 \u00d7 2 + 1, so the remainder is 1.",
         "answer": "1"
       },
       {
@@ -80,7 +80,7 @@
         "id": "power",
         "tier": "easy",
         "code": "print(2 ** 3)",
-        "explanation": "** means 'to the power of': 2 × 2 × 2 = 8.",
+        "explanation": "** means 'to the power of': 2 \u00d7 2 \u00d7 2 = 8.",
         "answer": "8"
       },
       {

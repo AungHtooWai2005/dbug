@@ -187,9 +187,9 @@
     "...pppppppppppppppppp...",
   ];
 
-  /* Peeking D wordmark — G=#6fd99a W=#f4fff8 K/D=#0e2b20 */
+  /* Peeking D wordmark — G=#6fd99a W=#f4fff8 K=#0e2b20 (no D on row 0) */
   var LOGO = [
-    "DD.DD..................",
+    "GG.GG..................",
     "WK.WK..................",
     "GGGG..GGGG..G...G..GGGG",
     "G...G.G...G.G...G.G....",
@@ -384,6 +384,7 @@
     lastLeft: -1,
     lastRight: -1,
     lockEl: null,
+    logoLook: 0,
   };
 
   function withPupils(map, leftIdx, rightIdx) {
@@ -441,6 +442,14 @@
 
   function prefersReducedMotion() {
     try {
+      if (typeof document !== "undefined") {
+        if (document.documentElement.classList.contains("reduce-motion")) {
+          return true;
+        }
+        if (document.documentElement.getAttribute("data-reduce-motion") === "off") {
+          return false;
+        }
+      }
       return (
         typeof matchMedia !== "undefined" &&
         matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -467,10 +476,23 @@
     });
   }
 
+  /** Peeking-D eyes: look -1 left (KW), 0/1 rightish (WK). */
+  function logoMapWithLook(look) {
+    var rows = LOGO.slice();
+    var eyes = look < 0 ? "KW.KW" : "WK.WK";
+    rows[1] = eyes + rows[1].slice(5);
+    return rows;
+  }
+
   function logoSvg(scale, opts) {
     scale = scale == null ? 3 : scale;
     opts = opts || {};
-    return svgFromMap(opts.markOnly ? LOGO_MARK : LOGO, scale, "frog", {
+    var map = opts.markOnly
+      ? LOGO_MARK
+      : opts.look != null
+        ? logoMapWithLook(opts.look)
+        : LOGO;
+    return svgFromMap(map, scale, "frog", {
       className: opts.className || "logo-pixel",
       ariaHidden: opts.ariaHidden,
     });
@@ -603,111 +625,282 @@
 
   function startTreesHtml(wide) {
     var html = "";
-    var far = wide
-      ? [4, 12, 20, 28, 36, 44, 52, 60, 68, 76, 84, 92]
-      : [6, 18, 30, 42, 55, 68, 82, 94];
-    var near = wide
-      ? [8, 18, 30, 42, 55, 66, 78, 90]
-      : [10, 28, 48, 70, 88];
     var i;
-    for (i = 0; i < far.length; i++) {
-      html += placeTree(
-        "far",
-        far[i] + (Math.random() * 3 - 1.5),
-        wide ? (i % 3 === 0 ? 3 : 2) : i % 2 ? 2 : 3,
-        "#0f3433"
-      );
+    var x;
+    var s;
+
+    /* Far silhouette line along the horizon — full width, ~scale 5 */
+    html += '<div class="start-trees start-trees--far">';
+    var farCount = wide ? 32 : 16;
+    for (i = 0; i < farCount; i++) {
+      x = ((i + 0.5) / farCount) * 100 + (Math.random() * 2.4 - 1.2);
+      s = 5 + Math.floor(Math.random() * 3) - 1; // 4–6, centred on 5
+      if (s < 4) s = 4;
+      html += placeTree("far", x, s, "#0f3433");
     }
-    for (i = 0; i < near.length; i++) {
-      html += placeTree(
-        "near",
-        near[i] + (Math.random() * 2 - 1),
-        wide ? (i % 2 ? 4 : 5) : i % 2 ? 3 : 4,
-        "#0a2523"
-      );
+    html += "</div>";
+
+    /* Near line just above the ground — full width, ~scale 8 */
+    html += '<div class="start-trees start-trees--near">';
+    var nearCount = wide ? 22 : 11;
+    for (i = 0; i < nearCount; i++) {
+      x = ((i + 0.5) / nearCount) * 100 + (Math.random() * 2 - 1);
+      s = 8 + Math.floor(Math.random() * 3) - 1; // 7–9, centred on 8
+      if (s < 6) s = 6;
+      html += placeTree("near", x, s, "#0a2523");
     }
-    /* Big framing trees at the edges */
-    html += placeTree("frame", -2, wide ? 8 : 6, "#020a08", "start-tree--left");
-    html += placeTree("frame", wide ? 94 : 88, wide ? 9 : 7, "#020a08", "start-tree--right");
+    html += "</div>";
+
+    /* Big dark framing trees — corners (+ two inset on desktop) */
+    html += '<div class="start-trees start-trees--frame">';
+    html += placeTree("frame", 1, wide ? 11 : 9, "#020a08", "start-tree--left");
+    html += placeTree(
+      "frame",
+      99,
+      wide ? 12 : 10,
+      "#020a08",
+      "start-tree--right"
+    );
     if (wide) {
-      html += placeTree("frame", 2, 7, "#020a08");
-      html += placeTree("frame", 97, 8, "#020a08");
+      html += placeTree("frame", 18, 9, "#020a08");
+      html += placeTree("frame", 82, 10, "#020a08");
     }
-    return '<div class="start-trees" aria-hidden="true">' + html + "</div>";
+    html += "</div>";
+
+    return html;
+  }
+
+  function startSkyBug(kind, opts) {
+    opts = opts || {};
+    var path = opts.path || 1;
+    var top = opts.top != null ? opts.top : 20;
+    var scale = opts.scale != null ? opts.scale : 3;
+    var dur = opts.dur != null ? opts.dur : 12;
+    var delay = opts.delay != null ? opts.delay : 0;
+    var o = opts.o != null ? opts.o : 0.5;
+    return (
+      '<div class="start-sky-bug start-sky-bug--' +
+      kind +
+      " start-sky-bug--path" +
+      path +
+      '" style="top:' +
+      top +
+      "%;opacity:" +
+      o +
+      ";animation-duration:" +
+      dur +
+      "s;animation-delay:" +
+      delay +
+      's">' +
+      bugSvg(kind, scale) +
+      "</div>"
+    );
   }
 
   function startSkyBugsHtml(wide) {
     var html = '<div class="start-sky-bugs" aria-hidden="true">';
-    html +=
-      '<div class="start-sky-bug start-sky-bug--moth" style="top:18%;animation-duration:14s;animation-delay:-2s">' +
-      bugSvg("moth", 3) +
-      "</div>";
-    html +=
-      '<div class="start-sky-bug start-sky-bug--dragonfly" style="top:28%;animation-duration:9s;animation-delay:-4s">' +
-      bugSvg("dragonfly", 3) +
-      "</div>";
+    /* Several of each — different heights, speeds, path variants */
+    var bugs = [
+      { kind: "moth", top: 14, scale: 3, dur: 16, delay: -2, path: 1, o: 0.5 },
+      { kind: "moth", top: 22, scale: 2, dur: 13, delay: -7, path: 2, o: 0.45 },
+      { kind: "moth", top: 32, scale: 2, dur: 19, delay: -11, path: 3, o: 0.4 },
+      {
+        kind: "dragonfly",
+        top: 18,
+        scale: 3,
+        dur: 10,
+        delay: -1,
+        path: 1,
+        o: 0.55,
+      },
+      {
+        kind: "dragonfly",
+        top: 28,
+        scale: 2,
+        dur: 12,
+        delay: -5,
+        path: 2,
+        o: 0.5,
+      },
+      {
+        kind: "dragonfly",
+        top: 38,
+        scale: 3,
+        dur: 9,
+        delay: -8,
+        path: 3,
+        o: 0.45,
+      },
+      { kind: "beetle", top: 48, scale: 3, dur: 22, delay: -3, path: 1, o: 0.45 },
+      { kind: "beetle", top: 55, scale: 2, dur: 18, delay: -9, path: 2, o: 0.4 },
+      { kind: "ant", top: 62, scale: 2, dur: 26, delay: -4, path: 1, o: 0.4 },
+      { kind: "ant", top: 68, scale: 2, dur: 20, delay: -12, path: 2, o: 0.35 },
+    ];
     if (wide) {
-      html +=
-        '<div class="start-sky-bug start-sky-bug--moth" style="top:12%;animation-duration:18s;animation-delay:-8s">' +
-        bugSvg("moth", 2) +
-        "</div>";
-      html +=
-        '<div class="start-sky-bug start-sky-bug--dragonfly" style="top:40%;animation-duration:11s;animation-delay:-1s">' +
-        bugSvg("dragonfly", 4) +
-        "</div>";
+      bugs = bugs.concat([
+        { kind: "moth", top: 10, scale: 2, dur: 15, delay: -4, path: 4, o: 0.4 },
+        {
+          kind: "dragonfly",
+          top: 24,
+          scale: 4,
+          dur: 11,
+          delay: -6,
+          path: 4,
+          o: 0.5,
+        },
+        {
+          kind: "beetle",
+          top: 44,
+          scale: 3,
+          dur: 24,
+          delay: -2,
+          path: 3,
+          o: 0.4,
+        },
+        { kind: "ant", top: 58, scale: 2, dur: 21, delay: -10, path: 3, o: 0.35 },
+        {
+          kind: "strider",
+          top: 72,
+          scale: 2,
+          dur: 28,
+          delay: -5,
+          path: 1,
+          o: 0.35,
+        },
+        {
+          kind: "strider",
+          top: 76,
+          scale: 2,
+          dur: 24,
+          delay: -14,
+          path: 2,
+          o: 0.3,
+        },
+        { kind: "moth", top: 36, scale: 3, dur: 17, delay: -9, path: 1, o: 0.45 },
+        {
+          kind: "dragonfly",
+          top: 42,
+          scale: 2,
+          dur: 13,
+          delay: -3,
+          path: 2,
+          o: 0.45,
+        },
+      ]);
+    }
+    for (var i = 0; i < bugs.length; i++) {
+      html += startSkyBug(bugs[i].kind, bugs[i]);
     }
     return html + "</div>";
   }
 
+  function fireflySpotInForest() {
+    // Forest band only — avoid logo/header (~top) and BEGIN (~bottom)
+    var x = 6 + Math.random() * 88;
+    var y = 40 + Math.random() * 45; // 40%–85%
+    return { x: x.toFixed(1), y: y.toFixed(1) };
+  }
+
+  function oneFireflyHtml(opts) {
+    opts = opts || {};
+    var close = !!opts.close;
+    var spot = opts.spot || fireflySpotInForest();
+    var wanderDur = (8 + Math.random() * 6).toFixed(2); // 8–14s
+    var wanderDelay = (-Math.random() * 10).toFixed(2);
+    var blinkDur = (2 + Math.random() * 2).toFixed(2); // 2–4s
+    var blinkDelay = (-Math.random() * 4).toFixed(2);
+    var path = 1 + Math.floor(Math.random() * 5); // wander keyframes 1–5
+    var cls =
+      "start-firefly" +
+      (close ? " start-firefly--close" : " start-firefly--glow");
+    var body = close
+      ? bugSvg("firefly", 3)
+      : '<span class="start-firefly__dot" aria-hidden="true"></span>';
+    return (
+      '<div class="' +
+      cls +
+      '" style="left:' +
+      spot.x +
+      "%;top:" +
+      spot.y +
+      "%;--wander-dur:" +
+      wanderDur +
+      "s;--wander-delay:" +
+      wanderDelay +
+      "s;--blink-dur:" +
+      blinkDur +
+      "s;--blink-delay:" +
+      blinkDelay +
+      's">' +
+      '<div class="start-firefly__mover start-firefly__mover--' +
+      path +
+      '">' +
+      '<span class="start-firefly__glow"></span>' +
+      body +
+      "</div></div>"
+    );
+  }
+
   function startFirefliesHtml(wide) {
-    var spots = wide
-      ? [
-          [12, 55],
-          [22, 48],
-          [35, 62],
-          [48, 44],
-          [58, 58],
-          [70, 50],
-          [82, 60],
-          [90, 46],
-          [15, 70],
-          [75, 72],
-          [40, 75],
-          [63, 68],
-        ]
-      : [
-          [14, 52],
-          [28, 60],
-          [42, 48],
-          [58, 58],
-          [72, 50],
-          [84, 62],
-          [36, 70],
-          [66, 72],
-        ];
+    var n = wide ? 10 : 6;
+    var closeN = Math.min(2, n);
+    var glowN = n - closeN;
     var html = '<div class="start-fireflies" aria-hidden="true">';
-    for (var i = 0; i < spots.length; i++) {
-      var dur = (2.2 + Math.random() * 2.4).toFixed(2);
-      var delay = (-Math.random() * 5).toFixed(2);
-      html +=
-        '<div class="start-firefly" style="left:' +
-        spots[i][0] +
-        "%;top:" +
-        spots[i][1] +
-        "%;animation-duration:" +
-        dur +
-        "s;animation-delay:" +
-        delay +
-        's">' +
-        bugSvg("firefly", 2) +
-        "</div>";
+    var i;
+    for (i = 0; i < glowN; i++) {
+      html += oneFireflyHtml({ close: false });
     }
-    /* One hovering by Dbug's head (near center log) */
-    html +=
-      '<div class="start-firefly start-firefly--dbug" style="animation-duration:2.8s;animation-delay:-1s">' +
-      bugSvg("firefly", 3) +
-      "</div>";
+    /* Up to 2 close fireflies near Dbug (body sprite + glow) */
+    var closeSpots = [
+      { x: "48", y: "62" },
+      { x: "54", y: "58" },
+    ];
+    for (i = 0; i < closeN; i++) {
+      html += oneFireflyHtml({
+        close: true,
+        spot: {
+          x: closeSpots[i].x,
+          y: closeSpots[i].y,
+        },
+      });
+    }
     return html + "</div>";
+  }
+
+  var fireflyLifeTimer = null;
+
+  function stopFireflyLife() {
+    if (fireflyLifeTimer) {
+      clearInterval(fireflyLifeTimer);
+      fireflyLifeTimer = null;
+    }
+  }
+
+  /** Every ~10s, relocate one glow-only firefly (fade out → move → fade in). */
+  function startFireflyLife() {
+    stopFireflyLife();
+    if (prefersReducedMotion()) return;
+    fireflyLifeTimer = setInterval(function () {
+      var flies = document.querySelectorAll(".start-firefly--glow");
+      if (!flies.length) return;
+      var el = flies[Math.floor(Math.random() * flies.length)];
+      el.classList.add("start-firefly--away");
+      setTimeout(function () {
+        if (!el.isConnected) return;
+        var spot = fireflySpotInForest();
+        el.style.left = spot.x + "%";
+        el.style.top = spot.y + "%";
+        var mover = el.querySelector(".start-firefly__mover");
+        if (mover) {
+          var path = 1 + Math.floor(Math.random() * 5);
+          mover.className =
+            "start-firefly__mover start-firefly__mover--" + path;
+          // retrigger animation
+          void mover.offsetWidth;
+        }
+        el.classList.remove("start-firefly--away");
+      }, 900);
+    }, 10000);
   }
 
   /**
@@ -1137,6 +1330,24 @@
     return eyeTrack.mouse;
   }
 
+  function updateLogoEyes(target) {
+    var wrap = document.querySelector(".logo-wrap--start");
+    if (!wrap || !target) return;
+    var r = wrap.getBoundingClientRect();
+    if (r.width < 1) return;
+    // Eyes sit in the peeking D on the left of the wordmark
+    var eyeX = r.left + r.width * 0.12;
+    var dx = target.x - eyeX;
+    var look = dx < -18 ? -1 : dx > 18 ? 1 : 0;
+    if (look === eyeTrack.logoLook) return;
+    eyeTrack.logoLook = look;
+    var scale = parseInt(wrap.getAttribute("data-scale"), 10) || 10;
+    wrap.innerHTML = logoSvg(scale, {
+      className: "logo-pixel",
+      look: look,
+    });
+  }
+
   function eyeFrame() {
     if (!eyeTrack.running) return;
     eyeTrack.raf = requestAnimationFrame(eyeFrame);
@@ -1144,13 +1355,24 @@
     if (document.visibilityState === "hidden") return;
 
     var frog = activeFrog();
+    var target = frog ? resolveEyeTarget(frog) : eyeTrack.mouse;
+    if (!target && document.querySelector(".start-screen")) {
+      var fl = document.querySelector(".start-firefly");
+      if (fl) {
+        var fr0 = fl.getBoundingClientRect();
+        target = {
+          x: fr0.left + fr0.width * 0.5,
+          y: fr0.top + fr0.height * 0.5,
+        };
+      }
+    }
+    if (target) updateLogoEyes(target);
+
     if (!frog || !frog.isConnected) return;
     if (frog.getAttribute("data-idle") === "off") return;
 
     var mood = frog.getAttribute("data-mood") || "happy";
     if (mood === "blink") return; // lids closed — skip until open
-
-    var target = resolveEyeTarget(frog);
     if (!target) return;
 
     var scale = frogScaleOf(frog);
@@ -1201,6 +1423,7 @@
     eyeTrack.running = true;
     eyeTrack.lastLeft = -1;
     eyeTrack.lastRight = -1;
+    eyeTrack.logoLook = 0;
     eyeTrack.raf = requestAnimationFrame(eyeFrame);
   }
 
@@ -1624,6 +1847,8 @@
     stopEyeTracking: stopEyeTracking,
     setEyeLock: setEyeLock,
     clearEyeLock: clearEyeLock,
+    startFireflyLife: startFireflyLife,
+    stopFireflyLife: stopFireflyLife,
     playCorrectFx: playCorrectFx,
     playWrongFx: playWrongFx,
   };

@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5 9" shape-rendering="crispEdges">
-  <!-- Peeking D (first 5 columns of the wordmark) -->
-  <rect x="0" y="0" width="1" height="1" fill="#0e2b20"/>
-  <rect x="1" y="0" width="1" height="1" fill="#0e2b20"/>
-  <rect x="3" y="0" width="1" height="1" fill="#0e2b20"/>
-  <rect x="4" y="0" width="1" height="1" fill="#0e2b20"/>
+  <!-- Peeking D — row0 G (no dark), row1 WK eyes -->
+  <rect x="0" y="0" width="1" height="1" fill="#6fd99a"/>
+  <rect x="1" y="0" width="1" height="1" fill="#6fd99a"/>
+  <rect x="3" y="0" width="1" height="1" fill="#6fd99a"/>
+  <rect x="4" y="0" width="1" height="1" fill="#6fd99a"/>
   <rect x="0" y="1" width="1" height="1" fill="#f4fff8"/>
   <rect x="1" y="1" width="1" height="1" fill="#0e2b20"/>
   <rect x="3" y="1" width="1" height="1" fill="#f4fff8"/>
