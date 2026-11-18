@@ -10,7 +10,7 @@
   let bugIndex = 0;
   let strikes = 0;
   let marks = []; // "fed" | "esc"
-  let phase = "playing"; // playing | reveal | results
+  let phase = "start"; // start | playing | reveal | results
   let lastCorrect = false;
   let lastGuess = "";
   let streak = 0;
@@ -18,6 +18,9 @@
   let resumed = false;
   let alreadyPlayed = false;
   let muted = false;
+  let startMode = "fresh"; // fresh | resume | done
+  let pendingResumeIp = null;
+  let hatchInterval = null;
 
   let thinkingAccumSec = 0; // banked thinking time while paused
   let thinkingSegmentStart = null; // Date.now() while running; null if paused
@@ -558,17 +561,26 @@
     );
   }
 
-  function playRevealFx() {
+  function playRevealFx(correct) {
+    var isCorrect = correct === true;
+    console.log(
+      "[dbug fx] branch:",
+      isCorrect ? "catch" : "miss",
+      "| strikes:",
+      strikes
+    );
     if (typeof DbugSound !== "undefined") {
-      if (lastCorrect) DbugSound.playCorrect();
+      if (isCorrect) DbugSound.playCorrect();
       else DbugSound.playWrong();
     }
     if (typeof DbugSprites === "undefined") return;
-    if (lastCorrect) DbugSprites.playCorrectFx({ bugIndex: bugIndex });
-    else
+    if (isCorrect) {
+      DbugSprites.playCorrectFx({ bugIndex: bugIndex });
+    } else {
       DbugSprites.playWrongFx(app, {
         strikeIndex: Math.max(0, strikes - 1),
       });
+    }
   }
 
   function siteUrl() {
@@ -600,8 +612,145 @@
     );
   }
 
-  function render() {
+  function clearHatchTick() {
+    if (hatchInterval) {
+      clearInterval(hatchInterval);
+      hatchInterval = null;
+    }
+  }
+
+  function msUntilLocalMidnight() {
+    var now = new Date();
+    var next = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + 1,
+      0,
+      0,
+      0,
+      0
+    );
+    return Math.max(0, next.getTime() - now.getTime());
+  }
+
+  function formatHatchCountdown() {
+    var s = Math.floor(msUntilLocalMidnight() / 1000);
+    var h = Math.floor(s / 3600);
+    var m = Math.floor((s % 3600) / 60);
+    var sec = s % 60;
+    function pad(n) {
+      return n < 10 ? "0" + n : String(n);
+    }
+    return pad(h) + ":" + pad(m) + ":" + pad(sec);
+  }
+
+  function setAppMode(mode) {
+    document.body.classList.toggle("body--start", mode === "start");
+    app.classList.toggle("app--start", mode === "start");
+  }
+
+  function leaveStartScreen(then) {
+    clearHatchTick();
     if (typeof DbugSprites !== "undefined") DbugSprites.stopIdle();
+    var screen = document.querySelector(".start-screen");
+    var reduce =
+      typeof DbugSprites !== "undefined" &&
+      DbugSprites.prefersReducedMotion();
+    if (!screen) {
+      then();
+      return;
+    }
+    screen.classList.add("start-screen--leaving");
+    setTimeout(then, reduce ? 200 : 500);
+  }
+
+  function renderStart() {
+    setAppMode("start");
+    clearHatchTick();
+    var wide = isWideDesktop();
+    var scene =
+      typeof DbugSprites !== "undefined"
+        ? DbugSprites.startSceneHtml({ wide: wide })
+        : "";
+    var cta;
+    if (startMode === "done") {
+      cta =
+        '<button type="button" id="start-begin" class="start-begin">SEE TODAY\'S RESULTS</button>' +
+        '<p class="start-hatch" id="start-hatch">new bugs hatch in ' +
+        formatHatchCountdown() +
+        "</p>";
+    } else {
+      cta =
+        '<button type="button" id="start-begin" class="start-begin">BEGIN ▶</button>';
+    }
+
+    app.innerHTML =
+      storageBanner() +
+      '<div class="start-screen">' +
+      scene +
+      '<div class="start-top">' +
+      '<div class="start-logo">' +
+      logoHtml(wide ? 14 : 10, "logo-wrap--start") +
+      "</div>" +
+      '<p class="start-tagline">a  daily  python  bug  hunt</p>' +
+      "</div>" +
+      '<div class="start-bottom">' +
+      '<p class="start-meta">BUGS #' +
+      (dayIndex + 1) +
+      " · STREAK " +
+      streak +
+      "</p>" +
+      cta +
+      '<p class="start-rules">5 bugs · 3 strikes · how fast can you think?</p>' +
+      "</div></div>";
+
+    var btn = document.getElementById("start-begin");
+    if (btn) {
+      btn.addEventListener("click", function (e) {
+        e.preventDefault();
+        if (typeof DbugSound !== "undefined") DbugSound.unlock();
+        if (startMode === "done") {
+          leaveStartScreen(function () {
+            var store = readStorage();
+            loadFinishedResult(store);
+          });
+          return;
+        }
+        leaveStartScreen(function () {
+          if (startMode === "resume" && pendingResumeIp) {
+            resumeInProgress(pendingResumeIp);
+            pendingResumeIp = null;
+          } else {
+            beginNewRun();
+          }
+        });
+      });
+    }
+
+    if (startMode === "done") {
+      hatchInterval = setInterval(function () {
+        var el = document.getElementById("start-hatch");
+        if (el) {
+          el.textContent =
+            "new bugs hatch in " + formatHatchCountdown();
+        }
+      }, 1000);
+    }
+
+    if (typeof DbugSprites !== "undefined") DbugSprites.startIdle();
+  }
+
+  function render() {
+    if (typeof DbugSprites !== "undefined") {
+      DbugSprites.stopIdle();
+      DbugSprites.stopEyeTracking();
+    }
+    clearHatchTick();
+    if (phase === "start") {
+      renderStart();
+      return;
+    }
+    setAppMode("game");
     if (phase === "results") {
       renderResults();
     } else if (phase === "reveal") {
@@ -611,12 +760,10 @@
     }
     bindMuteButton();
     bindHelpButton();
-    if (
-      phase === "playing" &&
-      typeof DbugSprites !== "undefined"
-    ) {
-      DbugSprites.startIdle();
-    }
+    if (typeof DbugSprites === "undefined") return;
+    if (phase === "results") return;
+    DbugSprites.startEyeTracking();
+    if (phase === "playing") DbugSprites.startIdle();
   }
 
   function renderPlaying() {
@@ -665,7 +812,16 @@
   function submitAnswer(guess) {
     const puzzle = puzzles[bugIndex];
     lastGuess = guess;
-    lastCorrect = answersMatch(guess, puzzle.answer);
+    var normGuess = normalize(guess);
+    var normAnswer = normalize(puzzle.answer);
+    lastCorrect = normGuess === normAnswer;
+    console.log("[dbug check]", {
+      normalizedGuess: normGuess,
+      normalizedAnswer: normAnswer,
+      correct: lastCorrect,
+      rawGuess: String(guess),
+      rawAnswer: String(puzzle.answer),
+    });
 
     // Stop thinking time at FEED (covers animation + explanation)
     pauseThinkingTimer();
@@ -712,7 +868,8 @@
     );
 
     document.getElementById("next").addEventListener("click", nextBug);
-    playRevealFx();
+    // Branch on the check result captured at submit time (explicit boolean).
+    playRevealFx(lastCorrect === true);
   }
 
   function nextBug() {
@@ -914,13 +1071,23 @@
       const resumeToday =
         fresh.inProgress && sameDay(fresh.inProgress.day, dayIndex);
 
+      streak = fresh.streak || 0;
+      pendingResumeIp = null;
+
       if (finishedToday) {
-        loadFinishedResult(fresh);
+        startMode = "done";
+        alreadyPlayed = true;
       } else if (resumeToday) {
-        resumeInProgress(fresh.inProgress);
+        startMode = "resume";
+        pendingResumeIp = fresh.inProgress;
+        alreadyPlayed = false;
       } else {
-        beginNewRun();
+        startMode = "fresh";
+        alreadyPlayed = false;
       }
+
+      phase = "start";
+      render();
 
       document.addEventListener("visibilitychange", function () {
         if (document.visibilityState === "hidden") persistElapsedOnHide();

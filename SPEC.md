@@ -86,7 +86,17 @@ Run it every time the content changes. The game only reads `puzzles.json`.
 
 ## 6. Screens
 
-The mockup has all 3 screens. Everything is mobile-first, at 390px wide.
+Everything is mobile-first, at 390px wide. Desktop (≥900px) goes full-bleed.
+
+### 0. Start screen (first load, before the run)
+- Banded night sky (`#0b1622` → `#0e1e2a` → `#112630` → `#132e33`, hard stops), faint scanlines, twinkling 2px stars
+- Pixel moon (top-right, soft glow); silhouette pine layers (far `#0f3433`, near `#0a2523`, frame `#020a08`); ground `#04110e`
+- Colour Dbug on a log (idle blink/lick/breath + eye tracking); moth + dragonfly drifting; fireflies blinking (one by Dbug's head)
+- Peeking-D logo + spaced tagline `a  daily  python  bug  hunt`
+- `BUGS #<day> · STREAK <n>`, pulsing `BEGIN ▶`, rules: `5 bugs · 3 strikes · how fast can you think?`
+- Tap BEGIN → unlock AudioContext, hop/fade into the pond
+- If today already played: `SEE TODAY'S RESULTS` + live `new bugs hatch in HH:MM:SS`
+- Desktop: more trees / fireflies / sky bugs. `prefers-reduced-motion`: no drift; fireflies glow steadily
 
 ### 1. Playing
 - **Top HUD (over the night-sky strip):**
@@ -252,6 +262,10 @@ PPPPPPPPPPPPPPPPPPPPPPPP
 ```
 Dbug animation = swapping frames (happy → tongue out → happy). Only scale sprites by whole numbers.
 Blink / Lick idle frames (same legend; `T`=`#ff8fab`, `R`=`#e0567a` tip). Idle: blink every 3–6s (~120ms); eye lick every 10–18s (Lick1 80ms → Lick2 250ms → Lick1 80ms → normal, sometimes twice); 1px breath bob via whole-pixel `translateY`. No idle during catch/miss or on results. `prefers-reduced-motion`: blink only.
+
+**Eye tracking** (start screen + in-game, not results): each eye white is 3×2 (rows 1–2; left cols 4–6, right cols 9–11); both pupils share ONE cell — angle from the midpoint between the eyes to the target, snapped to the nearest of 6 (pixel-crisp; update only when the cell changes). Within ~20px of Dbug's head → default centre-bottom cell. Target = mouse on desktop; after 3s with no mouse move (or on touch) = tier bug in-game / nearest firefly on start; during tongue catch = locked on the caught bug. Skip while blinking; resume when eyes open. Pause when the tab is hidden.
+
+Start-screen props (SVG rects, whole-number scale): pine 9×13 (`D` = layer colour), moon 9×9 (`M`=`#e8f3d8`, `m`=`#c5d6bd`), log 30×5 (`L`=`#2a1d14`, `l`=`#1a120c`).
 
 ### Animations (keep them short and subtle)
 - Ambient movement (transform/opacity only), random durations/delays: moth wobbly flutter; dragonfly dart → hover → dart; water strider glides on the water line; ant slow walk on lily/bottom; beetle heavy drift; firefly slow float with blinking glow; gnats jitter in place

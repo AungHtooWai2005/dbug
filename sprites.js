@@ -205,7 +205,45 @@
     return row.slice(0, 5);
   });
 
-  function colorFor(ch, palette) {
+  /* Start screen props */
+  var PINE = [
+    "....D....",
+    "...DDD...",
+    "..DDDDD..",
+    "...DDD...",
+    "..DDDDD..",
+    ".DDDDDDD.",
+    "...DDD...",
+    "..DDDDD..",
+    ".DDDDDDD.",
+    "DDDDDDDDD",
+    "....D....",
+    "....D....",
+    "....D....",
+  ];
+
+  var MOON = [
+    "..MMMMM..",
+    ".MMMMMMM.",
+    "MMMMMMMMM",
+    "MMMMMMMmM",
+    "MMMMMMMMM",
+    "MMmMMMMMM",
+    "MMMMMMMMM",
+    ".MMMMMMM.",
+    "..MMMMM..",
+  ];
+
+  var LOG = [
+    "..LLLLLLLLLLLLLLLLLLLLLLLLLL..",
+    ".LLLLLLLLLLLLLLLLLLLLLLLLLLLl.",
+    "LLLLlLLLLLLLLLLLLLLLLLLLLlLLLl",
+    "LLLLLLLLLLLLLLlLLLLLLLLLLLLLLl",
+    ".LLLLLLLLLLLLLLLLLLLLLLLLLLLl.",
+  ];
+
+  function colorFor(ch, palette, opts) {
+    opts = opts || {};
     if (palette === "lily") {
       if (ch === "P") return COLORS.lily;
       if (ch === "p") return COLORS.p;
@@ -214,6 +252,20 @@
     if (palette === "bug" || palette === "beetle") {
       if (ch === "D") return "#03100c";
       if (ch === "Y") return "#f2d24b";
+      return null;
+    }
+    if (palette === "pine") {
+      if (ch === "D") return opts.fill || "#0a2523";
+      return null;
+    }
+    if (palette === "moon") {
+      if (ch === "M") return "#e8f3d8";
+      if (ch === "m") return "#c5d6bd";
+      return null;
+    }
+    if (palette === "log") {
+      if (ch === "L") return "#2a1d14";
+      if (ch === "l") return "#1a120c";
       return null;
     }
     // frog / logo share G W K D
@@ -276,7 +328,7 @@
     for (var y = 0; y < h; y++) {
       var row = rows[y];
       for (var x = 0; x < row.length; x++) {
-        var fill = colorFor(row.charAt(x), palette);
+        var fill = colorFor(row.charAt(x), palette, opts);
         if (!fill) continue;
         parts.push(
           '<rect x="' +
@@ -303,9 +355,86 @@
     return HAPPY;
   }
 
+  /* Eye white 3×2: rows 1–2; left cols 4–6, right cols 9–11. Pupil = one of 6. */
+  var LEFT_EYE_CELLS = [
+    [4, 1],
+    [5, 1],
+    [6, 1],
+    [4, 2],
+    [5, 2],
+    [6, 2],
+  ];
+  var RIGHT_EYE_CELLS = [
+    [9, 1],
+    [10, 1],
+    [11, 1],
+    [9, 2],
+    [10, 2],
+    [11, 2],
+  ];
+
+  var eyeTrack = {
+    running: false,
+    raf: 0,
+    listenersOn: false,
+    mouse: null,
+    lastMouseAt: 0,
+    leftIdx: 4, // default centre-bottom
+    rightIdx: 4,
+    lastLeft: -1,
+    lastRight: -1,
+    lockEl: null,
+  };
+
+  function withPupils(map, leftIdx, rightIdx) {
+    var rows = [];
+    for (var y = 0; y < map.length; y++) {
+      rows.push(map[y].split(""));
+    }
+
+    function paint(cells, idx) {
+      var writable = [];
+      for (var i = 0; i < cells.length; i++) {
+        var x = cells[i][0];
+        var yy = cells[i][1];
+        var ch = map[yy].charAt(x);
+        if (ch === "W" || ch === "K") writable.push(i);
+      }
+      if (!writable.length) return; // eye closed / covered
+      var pick = idx;
+      if (writable.indexOf(pick) < 0) {
+        pick = writable[0];
+        var best = 99;
+        for (var k = 0; k < writable.length; k++) {
+          var d = Math.abs(writable[k] - idx);
+          if (d < best) {
+            best = d;
+            pick = writable[k];
+          }
+        }
+      }
+      for (var j = 0; j < writable.length; j++) {
+        var c = cells[writable[j]];
+        rows[c[1]][c[0]] = "W";
+      }
+      var p = cells[pick];
+      rows[p[1]][p[0]] = "K";
+    }
+
+    paint(LEFT_EYE_CELLS, leftIdx == null ? 4 : leftIdx);
+    paint(RIGHT_EYE_CELLS, rightIdx == null ? 4 : rightIdx);
+    return rows.map(function (r) {
+      return r.join("");
+    });
+  }
+
   function dbugSvg(mood, scale) {
     scale = scale == null ? 6 : scale;
-    return svgFromMap(mapForMood(mood), scale, "frog", {
+    var map = mapForMood(mood);
+    if (mood !== "blink") {
+      map = withPupils(map, eyeTrack.leftIdx, eyeTrack.rightIdx);
+    }
+    return svgFromMap(map, scale, "frog", {
       className: "sprite-dbug",
     });
   }
@@ -413,8 +542,204 @@
     );
   }
 
+  function pineSvg(scale, fill) {
+    scale = scale == null ? 3 : scale;
+    return svgFromMap(PINE, scale, "pine", {
+      className: "sprite-pine",
+      fill: fill,
+    });
+  }
+
+  function moonSvg(scale) {
+    scale = scale == null ? 4 : scale;
+    return svgFromMap(MOON, scale, "moon", { className: "sprite-moon" });
+  }
+
+  function logSvg(scale) {
+    scale = scale == null ? 4 : scale;
+    return svgFromMap(LOG, scale, "log", { className: "sprite-log" });
+  }
+
   function randBetween(a, b) {
     return a + Math.random() * (b - a);
+  }
+
+  function placeTree(layer, xPct, scale, fill, extraCls) {
+    return (
+      '<div class="start-tree start-tree--' +
+      layer +
+      (extraCls ? " " + extraCls : "") +
+      '" style="left:' +
+      xPct +
+      "%;--tree-s:" +
+      scale +
+      '">' +
+      pineSvg(scale, fill) +
+      "</div>"
+    );
+  }
+
+  function startStarsHtml(wide) {
+    var n = wide ? 42 : 22;
+    var html = '<div class="start-stars" aria-hidden="true">';
+    for (var i = 0; i < n; i++) {
+      var x = (Math.random() * 96 + 2).toFixed(1);
+      var y = (Math.random() * 58 + 2).toFixed(1);
+      var d = (Math.random() * 3 + 1.5).toFixed(2);
+      var delay = (-Math.random() * 4).toFixed(2);
+      html +=
+        '<span class="start-star" style="left:' +
+        x +
+        "%;top:" +
+        y +
+        "%;animation-duration:" +
+        d +
+        "s;animation-delay:" +
+        delay +
+        's"></span>';
+    }
+    return html + "</div>";
+  }
+
+  function startTreesHtml(wide) {
+    var html = "";
+    var far = wide
+      ? [4, 12, 20, 28, 36, 44, 52, 60, 68, 76, 84, 92]
+      : [6, 18, 30, 42, 55, 68, 82, 94];
+    var near = wide
+      ? [8, 18, 30, 42, 55, 66, 78, 90]
+      : [10, 28, 48, 70, 88];
+    var i;
+    for (i = 0; i < far.length; i++) {
+      html += placeTree(
+        "far",
+        far[i] + (Math.random() * 3 - 1.5),
+        wide ? (i % 3 === 0 ? 3 : 2) : i % 2 ? 2 : 3,
+        "#0f3433"
+      );
+    }
+    for (i = 0; i < near.length; i++) {
+      html += placeTree(
+        "near",
+        near[i] + (Math.random() * 2 - 1),
+        wide ? (i % 2 ? 4 : 5) : i % 2 ? 3 : 4,
+        "#0a2523"
+      );
+    }
+    /* Big framing trees at the edges */
+    html += placeTree("frame", -2, wide ? 8 : 6, "#020a08", "start-tree--left");
+    html += placeTree("frame", wide ? 94 : 88, wide ? 9 : 7, "#020a08", "start-tree--right");
+    if (wide) {
+      html += placeTree("frame", 2, 7, "#020a08");
+      html += placeTree("frame", 97, 8, "#020a08");
+    }
+    return '<div class="start-trees" aria-hidden="true">' + html + "</div>";
+  }
+
+  function startSkyBugsHtml(wide) {
+    var html = '<div class="start-sky-bugs" aria-hidden="true">';
+    html +=
+      '<div class="start-sky-bug start-sky-bug--moth" style="top:18%;animation-duration:14s;animation-delay:-2s">' +
+      bugSvg("moth", 3) +
+      "</div>";
+    html +=
+      '<div class="start-sky-bug start-sky-bug--dragonfly" style="top:28%;animation-duration:9s;animation-delay:-4s">' +
+      bugSvg("dragonfly", 3) +
+      "</div>";
+    if (wide) {
+      html +=
+        '<div class="start-sky-bug start-sky-bug--moth" style="top:12%;animation-duration:18s;animation-delay:-8s">' +
+        bugSvg("moth", 2) +
+        "</div>";
+      html +=
+        '<div class="start-sky-bug start-sky-bug--dragonfly" style="top:40%;animation-duration:11s;animation-delay:-1s">' +
+        bugSvg("dragonfly", 4) +
+        "</div>";
+    }
+    return html + "</div>";
+  }
+
+  function startFirefliesHtml(wide) {
+    var spots = wide
+      ? [
+          [12, 55],
+          [22, 48],
+          [35, 62],
+          [48, 44],
+          [58, 58],
+          [70, 50],
+          [82, 60],
+          [90, 46],
+          [15, 70],
+          [75, 72],
+          [40, 75],
+          [63, 68],
+        ]
+      : [
+          [14, 52],
+          [28, 60],
+          [42, 48],
+          [58, 58],
+          [72, 50],
+          [84, 62],
+          [36, 70],
+          [66, 72],
+        ];
+    var html = '<div class="start-fireflies" aria-hidden="true">';
+    for (var i = 0; i < spots.length; i++) {
+      var dur = (2.2 + Math.random() * 2.4).toFixed(2);
+      var delay = (-Math.random() * 5).toFixed(2);
+      html +=
+        '<div class="start-firefly" style="left:' +
+        spots[i][0] +
+        "%;top:" +
+        spots[i][1] +
+        "%;animation-duration:" +
+        dur +
+        "s;animation-delay:" +
+        delay +
+        's">' +
+        bugSvg("firefly", 2) +
+        "</div>";
+    }
+    /* One hovering by Dbug's head (near center log) */
+    html +=
+      '<div class="start-firefly start-firefly--dbug" style="animation-duration:2.8s;animation-delay:-1s">' +
+      bugSvg("firefly", 3) +
+      "</div>";
+    return html + "</div>";
+  }
+
+  /**
+   * Full start-screen forest scene (Dbug on log + fauna).
+   * UI chrome (logo/button) is layered by game.js.
+   */
+  function startSceneHtml(opts) {
+    opts = opts || {};
+    var wide = !!opts.wide;
+    var frogScale = wide ? 7 : 6;
+    var logScale = wide ? 5 : 4;
+    return (
+      '<div class="start-scene" aria-hidden="true">' +
+      startStarsHtml(wide) +
+      '<div class="start-moon-wrap">' +
+      '<div class="start-moon-glow"></div>' +
+      moonSvg(wide ? 5 : 4) +
+      "</div>" +
+      startTreesHtml(wide) +
+      startSkyBugsHtml(wide) +
+      startFirefliesHtml(wide) +
+      '<div class="start-ground"></div>' +
+      '<div class="start-log-stage">' +
+      '<div class="start-log">' +
+      logSvg(logScale) +
+      "</div>" +
+      '<div class="sprite-stage__frog start-frog" data-scale="' +
+      frogScale +
+      '" data-mood="happy">' +
+      dbugSvg("happy", frogScale) +
+      "</div></div></div>"
+    );
   }
 
   function bugEntity(kind, opts) {
@@ -705,6 +1030,201 @@
     frog.innerHTML = dbugSvg(mood, scale);
   }
 
+  function angleDiff(a, b) {
+    var d = a - b;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    return Math.abs(d);
+  }
+
+  /** Screen-space centre of an eye's 3×2 white area. */
+  function eyeCentre(frogRect, scale, cells) {
+    var cx = 0;
+    var cy = 0;
+    for (var i = 0; i < cells.length; i++) {
+      cx += frogRect.left + (cells[i][0] + 0.5) * scale;
+      cy += frogRect.top + (cells[i][1] + 0.5) * scale;
+    }
+    return { x: cx / cells.length, y: cy / cells.length };
+  }
+
+  /**
+   * One shared pupil cell for both eyes: angle from the midpoint
+   * between the eyes → nearest of the 6 relative cells.
+   * Default centre-bottom (index 4) inside a ~20px head dead zone.
+   */
+  function snapSharedPupilIndex(frogRect, scale, target) {
+    var left = eyeCentre(frogRect, scale, LEFT_EYE_CELLS);
+    var right = eyeCentre(frogRect, scale, RIGHT_EYE_CELLS);
+    var midX = (left.x + right.x) * 0.5;
+    var midY = (left.y + right.y) * 0.5;
+
+    var dx = target.x - midX;
+    var dy = target.y - midY;
+    if (dx * dx + dy * dy <= 20 * 20) return 4; // dead zone → centre-bottom
+
+    var angle = Math.atan2(dy, dx);
+    // Relative offsets of the 6 cells from an eye's centre (cols -1..+1, rows -0.5..+0.5)
+    var best = 4;
+    var bestDiff = Infinity;
+    for (var i = 0; i < LEFT_EYE_CELLS.length; i++) {
+      var ox = LEFT_EYE_CELLS[i][0] - 5; // centre col of left eye white
+      var oy = LEFT_EYE_CELLS[i][1] - 1.5; // centre row of eye white
+      var a = Math.atan2(oy, ox);
+      var diff = angleDiff(angle, a);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        best = i;
+      }
+    }
+    return best;
+  }
+
+  function nearestFireflyTarget(frog) {
+    var flies = document.querySelectorAll(".start-firefly");
+    if (!flies.length) return null;
+    var fr = frog.getBoundingClientRect();
+    var fx = fr.left + fr.width * 0.5;
+    var fy = fr.top + fr.height * 0.35;
+    var best = null;
+    var bestD = Infinity;
+    for (var i = 0; i < flies.length; i++) {
+      var r = flies[i].getBoundingClientRect();
+      if (r.width < 1 && r.height < 1) continue;
+      var cx = r.left + r.width * 0.5;
+      var cy = r.top + r.height * 0.5;
+      var d = (cx - fx) * (cx - fx) + (cy - fy) * (cy - fy);
+      if (d < bestD) {
+        bestD = d;
+        best = { x: cx, y: cy };
+      }
+    }
+    return best;
+  }
+
+  function resolveEyeTarget(frog) {
+    if (eyeTrack.lockEl && eyeTrack.lockEl.isConnected) {
+      var lr = eyeTrack.lockEl.getBoundingClientRect();
+      if (lr.width > 0 || lr.height > 0) {
+        return {
+          x: lr.left + lr.width * 0.5,
+          y: lr.top + lr.height * 0.5,
+        };
+      }
+    }
+
+    var now = Date.now();
+    var mouseFresh =
+      eyeTrack.mouse && now - eyeTrack.lastMouseAt < 3000;
+    if (mouseFresh) return eyeTrack.mouse;
+
+    if (document.querySelector(".start-screen")) {
+      return nearestFireflyTarget(frog);
+    }
+
+    var tier =
+      document.querySelector(
+        ".pond-bug--tier:not(.pond-bug--gone):not(.pond-bug--escape)"
+      ) || document.querySelector(".pond-bug--tier:not(.pond-bug--gone)");
+    if (tier) {
+      var tr = tier.getBoundingClientRect();
+      return {
+        x: tr.left + tr.width * 0.5,
+        y: tr.top + tr.height * 0.5,
+      };
+    }
+
+    return eyeTrack.mouse;
+  }
+
+  function eyeFrame() {
+    if (!eyeTrack.running) return;
+    eyeTrack.raf = requestAnimationFrame(eyeFrame);
+
+    if (document.visibilityState === "hidden") return;
+
+    var frog = activeFrog();
+    if (!frog || !frog.isConnected) return;
+    if (frog.getAttribute("data-idle") === "off") return;
+
+    var mood = frog.getAttribute("data-mood") || "happy";
+    if (mood === "blink") return; // lids closed — skip until open
+
+    var target = resolveEyeTarget(frog);
+    if (!target) return;
+
+    var scale = frogScaleOf(frog);
+    var fr = frog.getBoundingClientRect();
+    if (fr.width < 1) return;
+
+    var cellIdx = snapSharedPupilIndex(fr, scale, target);
+
+    if (cellIdx === eyeTrack.lastLeft) {
+      return; // chosen cell unchanged — skip redraw / flicker
+    }
+
+    eyeTrack.lastLeft = cellIdx;
+    eyeTrack.lastRight = cellIdx;
+    eyeTrack.leftIdx = cellIdx;
+    eyeTrack.rightIdx = cellIdx;
+    setFrogMood(frog, mood);
+  }
+
+  function onEyePointerMove(e) {
+    if (e.pointerType === "touch") return;
+    eyeTrack.mouse = { x: e.clientX, y: e.clientY };
+    eyeTrack.lastMouseAt = Date.now();
+  }
+
+  function onEyeMouseMove(e) {
+    eyeTrack.mouse = { x: e.clientX, y: e.clientY };
+    eyeTrack.lastMouseAt = Date.now();
+  }
+
+  function ensureEyeListeners() {
+    if (eyeTrack.listenersOn) return;
+    eyeTrack.listenersOn = true;
+    if (window.PointerEvent) {
+      document.addEventListener("pointermove", onEyePointerMove, {
+        passive: true,
+      });
+    } else {
+      document.addEventListener("mousemove", onEyeMouseMove, {
+        passive: true,
+      });
+    }
+  }
+
+  function startEyeTracking() {
+    ensureEyeListeners();
+    if (eyeTrack.running) return;
+    eyeTrack.running = true;
+    eyeTrack.lastLeft = -1;
+    eyeTrack.lastRight = -1;
+    eyeTrack.raf = requestAnimationFrame(eyeFrame);
+  }
+
+  function stopEyeTracking() {
+    eyeTrack.running = false;
+    eyeTrack.lockEl = null;
+    if (eyeTrack.raf) {
+      cancelAnimationFrame(eyeTrack.raf);
+      eyeTrack.raf = 0;
+    }
+  }
+
+  function setEyeLock(el) {
+    eyeTrack.lockEl = el || null;
+    eyeTrack.lastLeft = -1;
+    eyeTrack.lastRight = -1;
+  }
+
+  function clearEyeLock() {
+    eyeTrack.lockEl = null;
+    eyeTrack.lastLeft = -1;
+    eyeTrack.lastRight = -1;
+  }
+
   function stopIdle() {
     idlePaused = false;
     idleBusy = false;
@@ -729,6 +1249,7 @@
 
   function startIdle() {
     stopIdle();
+    startEyeTracking();
     var frog = activeFrog();
     if (!frog) return;
     if (frog.getAttribute("data-idle") === "off") return;
@@ -820,15 +1341,37 @@
     scheduleLick();
   }
 
+  var fxTimers = [];
+  var fxToken = 0;
+
+  function clearFxTimers() {
+    for (var i = 0; i < fxTimers.length; i++) clearTimeout(fxTimers[i]);
+    fxTimers = [];
+    var leftover = document.querySelectorAll(".tongue-beam");
+    for (var j = 0; j < leftover.length; j++) {
+      if (leftover[j].parentNode) leftover[j].parentNode.removeChild(leftover[j]);
+    }
+  }
+
+  function fxLater(fn, ms) {
+    var id = setTimeout(fn, ms);
+    fxTimers.push(id);
+    return id;
+  }
+
   /**
    * Correct: freeze tier bug → squish → long-range tongue catch → gulp.
    */
   function playCorrectFx(opts) {
     opts = opts || {};
+    clearFxTimers();
     pauseIdle();
+    startEyeTracking();
+    var myToken = ++fxToken;
     var frog = document.querySelector(".sprite-stage__frog");
     var stage = document.querySelector(".sprite-stage");
     var bug = pickActorBug();
+    setEyeLock(bug);
     var scale = frog
       ? parseInt(frog.getAttribute("data-scale"), 10) || 6
       : 6;
@@ -838,6 +1381,7 @@
       if (bug) bug.classList.add("pond-bug--gone");
       if (frog) setFrogMood(frog, "happy");
       popProgressSquare(bugIndex);
+      clearEyeLock();
       startIdle();
       return;
     }
@@ -854,7 +1398,8 @@
     var beam = null;
 
     // ~80ms — tongue shoots to frozen bug
-    setTimeout(function () {
+    fxLater(function () {
+      if (myToken !== fxToken) return;
       if (frog) {
         frog.classList.remove("frog--squish");
         setFrogMood(frog, "tongue1");
@@ -873,7 +1418,8 @@
     }, 80);
 
     // ~230ms — grab: stick bug to tip, retract (~200ms)
-    setTimeout(function () {
+    fxLater(function () {
+      if (myToken !== fxToken) return;
       if (frog) setFrogMood(frog, "tongue2");
       if (bug && frog) {
         var from = mouthPoint(frog);
@@ -899,9 +1445,11 @@
     }, 230);
 
     // ~430ms — gulp
-    setTimeout(function () {
+    fxLater(function () {
+      if (myToken !== fxToken) return;
       removeTongue(beam);
       if (bug) bug.classList.add("pond-bug--gone");
+      clearEyeLock();
       if (frog) {
         setFrogMood(frog, "happy");
         frog.classList.add("frog--gulp");
@@ -910,8 +1458,10 @@
       popProgressSquare(bugIndex);
     }, 430);
 
-    setTimeout(function () {
+    fxLater(function () {
+      if (myToken !== fxToken) return;
       if (frog) frog.classList.remove("frog--gulp", "frog--squish");
+      clearEyeLock();
       startIdle();
     }, 580);
   }
@@ -936,7 +1486,11 @@
    */
   function playWrongFx(rootEl, opts) {
     opts = opts || {};
+    clearFxTimers();
     pauseIdle();
+    clearEyeLock();
+    startEyeTracking();
+    var myToken = ++fxToken;
     var frog = document.querySelector(".sprite-stage__frog");
     var bug = pickActorBug();
     var card =
@@ -954,15 +1508,14 @@
     if (prefersReducedMotion()) {
       if (bug) bug.classList.add("pond-bug--gone");
       if (frog) {
-        frog.innerHTML = dbugSvg("sad", scale);
-        frog.setAttribute("data-mood", "sad");
+        setFrogMood(frog, "sad");
       }
       flashStrike(strikeIndex);
       return;
     }
 
     if (frog) {
-      frog.classList.remove("frog--squish", "frog--flinch");
+      frog.classList.remove("frog--squish", "frog--flinch", "frog--gulp");
       void frog.offsetWidth;
       frog.classList.add("frog--squish");
       setFrogMood(frog, "happy");
@@ -970,12 +1523,14 @@
 
     var beam = null;
 
-    setTimeout(function () {
+    fxLater(function () {
+      if (myToken !== fxToken) return;
       if (frog) {
         frog.classList.remove("frog--squish");
         setFrogMood(frog, "tongue1");
       }
       if (frog && bug) {
+        // Aim at bug — miss path never freezes or reels it in
         beam = createTongueBeam(mouthPoint(frog), bugCenter(bug));
         beam.el.classList.add("tongue-beam--extend");
         beam.el.style.transform =
@@ -983,9 +1538,11 @@
       }
     }, 80);
 
-    // Bug dodges at the last moment; tongue retracts empty
-    setTimeout(function () {
+    // Bug dodges at the last moment; tongue retracts empty (no catch/gulp)
+    fxLater(function () {
+      if (myToken !== fxToken) return;
       if (bug) {
+        bug.classList.remove("pond-bug--caught", "pond-bug--frozen");
         bug.classList.add("pond-bug--escape", "pond-bug--escape-" + kind);
       }
       if (beam && beam.el) {
@@ -1000,7 +1557,8 @@
       }
     }, 200);
 
-    setTimeout(function () {
+    fxLater(function () {
+      if (myToken !== fxToken) return;
       removeTongue(beam);
       if (frog) frog.classList.remove("frog--flinch", "frog--squish");
       /* keep idle off while sad on reveal */
@@ -1010,7 +1568,8 @@
       card.classList.remove("code-shake");
       void card.offsetWidth;
       card.classList.add("code-shake");
-      setTimeout(function () {
+      fxLater(function () {
+        if (myToken !== fxToken) return;
         card.classList.remove("code-shake");
       }, 280);
     }
@@ -1037,6 +1596,9 @@
       lily: LILY,
       logo: LOGO,
       logoMark: LOGO_MARK,
+      pine: PINE,
+      moon: MOON,
+      log: LOG,
     },
     svgFromMap: svgFromMap,
     dbugSvg: dbugSvg,
@@ -1044,16 +1606,24 @@
     beetleSvg: beetleSvg,
     bugSvg: bugSvg,
     logoSvg: logoSvg,
+    pineSvg: pineSvg,
+    moonSvg: moonSvg,
+    logSvg: logSvg,
     dbugOnPad: dbugOnPad,
     bugKindForTier: bugKindForTier,
     tierChipLabel: tierChipLabel,
     resultsBugsHtml: resultsBugsHtml,
     faunaHtml: faunaHtml,
     pondScene: pondScene,
+    startSceneHtml: startSceneHtml,
     prefersReducedMotion: prefersReducedMotion,
     startIdle: startIdle,
     stopIdle: stopIdle,
     pauseIdle: pauseIdle,
+    startEyeTracking: startEyeTracking,
+    stopEyeTracking: stopEyeTracking,
+    setEyeLock: setEyeLock,
+    clearEyeLock: clearEyeLock,
     playCorrectFx: playCorrectFx,
     playWrongFx: playWrongFx,
   };
