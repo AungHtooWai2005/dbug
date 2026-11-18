@@ -19,7 +19,9 @@
   let alreadyPlayed = false;
   let muted = false;
 
-  let runStartedAt = 0;
+  let thinkingAccumSec = 0; // banked thinking time while paused
+  let thinkingSegmentStart = null; // Date.now() while running; null if paused
+  let timerPaused = true;
   let finalElapsedSec = null; // set when the run ends
   let timerInterval = null;
 
@@ -131,7 +133,14 @@
 
   function elapsedSeconds() {
     if (finalElapsedSec !== null) return finalElapsedSec;
-    return Math.max(0, Math.floor((Date.now() - runStartedAt) / 1000));
+    var total = thinkingAccumSec;
+    if (thinkingSegmentStart != null) {
+      total += Math.max(
+        0,
+        Math.floor((Date.now() - thinkingSegmentStart) / 1000)
+      );
+    }
+    return total;
   }
 
   /** Spec format: 0:48, 2:14 */
@@ -141,26 +150,72 @@
     return m + ":" + String(s).padStart(2, "0");
   }
 
-  function startTimer(fromSec) {
-    var base = fromSec || 0;
-    runStartedAt = Date.now() - base * 1000;
-    finalElapsedSec = null;
-    if (timerInterval) clearInterval(timerInterval);
+  function updateTimerDisplay() {
+    var el = document.getElementById("timer");
+    if (el) el.textContent = formatTime(elapsedSeconds());
+    var panel = document.querySelector(".px-panel--time");
+    if (panel) panel.classList.toggle("px-panel--paused", timerPaused);
+    var readout = document.querySelector(".time-readout");
+    if (readout) readout.classList.toggle("time-readout--paused", timerPaused);
+  }
+
+  function ensureTimerTick() {
+    if (timerInterval) return;
     timerInterval = setInterval(function () {
-      const el = document.getElementById("timer");
-      if (el) el.textContent = formatTime(elapsedSeconds());
+      updateTimerDisplay();
       if (phase === "playing" || phase === "reveal") {
         saveInProgress();
       }
     }, 1000);
   }
 
-  function stopTimer() {
-    finalElapsedSec = elapsedSeconds();
+  function clearTimerTick() {
     if (timerInterval) {
       clearInterval(timerInterval);
       timerInterval = null;
     }
+  }
+
+  /** Bank current segment and pause (FEED → reveal / between bugs). */
+  function pauseThinkingTimer() {
+    if (thinkingSegmentStart != null) {
+      thinkingAccumSec += Math.max(
+        0,
+        Math.floor((Date.now() - thinkingSegmentStart) / 1000)
+      );
+      thinkingSegmentStart = null;
+    }
+    timerPaused = true;
+    updateTimerDisplay();
+  }
+
+  /** Resume counting while a snippet is unanswered. */
+  function resumeThinkingTimer() {
+    if (finalElapsedSec !== null) return;
+    if (thinkingSegmentStart == null) {
+      thinkingSegmentStart = Date.now();
+    }
+    timerPaused = false;
+    ensureTimerTick();
+    updateTimerDisplay();
+  }
+
+  /** Start or restore thinking time. running=false keeps it paused (e.g. mid-reveal). */
+  function startThinkingTimer(fromSec, running) {
+    thinkingAccumSec = Math.max(0, Number(fromSec) || 0);
+    thinkingSegmentStart = null;
+    finalElapsedSec = null;
+    timerPaused = true;
+    ensureTimerTick();
+    if (running) resumeThinkingTimer();
+    else updateTimerDisplay();
+  }
+
+  function stopTimer() {
+    pauseThinkingTimer();
+    finalElapsedSec = thinkingAccumSec;
+    clearTimerTick();
+    updateTimerDisplay();
   }
 
   function saveInProgress() {
@@ -171,6 +226,7 @@
         strikes: strikes,
         marks: marks.slice(),
         elapsed: elapsedSeconds(),
+        timerPaused: timerPaused || phase === "reveal",
         phase: phase,
         lastGuess: lastGuess,
         lastCorrect: lastCorrect,
@@ -261,37 +317,8 @@
     return html;
   }
 
-  function hudBar() {
-    var bugsInner =
-      '<p class="panel-label">Bugs</p>' +
-      '<p class="panel-value panel-value--fed">' +
-      fedCount() +
-      "/5</p>";
-    var timeInner =
-      '<p class="panel-label">Time</p>' +
-      '<p class="panel-value panel-value--time" id="timer">' +
-      formatTime(elapsedSeconds()) +
-      "</p>";
-
-    return (
-      '<div class="hud">' +
-      pixelPanel(bugsInner, "px-panel--hud") +
-      '<div class="hud-center">' +
-      progressSquares() +
-      '<p class="hud-bug-label">Bug ' +
-      (bugIndex + 1) +
-      " of 5</p>" +
-      "</div>" +
-      pixelPanel(timeInner, "px-panel--hud") +
-      "</div>"
-    );
-  }
-
-  function strikesRow() {
-    var html =
-      '<div class="strikes" aria-label="Strikes">' +
-      '<span class="strikes-label">Strikes</span>' +
-      '<div class="strikes-sqs">';
+  function strikeSquaresHtml() {
+    var html = "";
     for (var i = 0; i < MAX_STRIKES; i++) {
       html +=
         '<span class="sq sq--strike' +
@@ -300,8 +327,62 @@
         i +
         '"></span>';
     }
-    html += "</div></div>";
     return html;
+  }
+
+  function hudBar() {
+    var bugsInner =
+      '<p class="panel-label">Bugs</p>' +
+      '<p class="panel-value panel-value--fed">' +
+      fedCount() +
+      "/5</p>";
+    var timeInner =
+      '<p class="panel-label">Time</p>' +
+      '<div class="time-readout' +
+      (timerPaused ? " time-readout--paused" : "") +
+      '">' +
+      '<span class="pause-icon" aria-hidden="true"></span>' +
+      '<p class="panel-value panel-value--time" id="timer">' +
+      formatTime(elapsedSeconds()) +
+      "</p></div>";
+
+    return (
+      '<div class="hud">' +
+      pixelPanel(bugsInner, "px-panel--hud") +
+      '<div class="hud-center">' +
+      progressSquares() +
+      '<div class="hud-center-meta">' +
+      '<p class="hud-bug-label">Bug ' +
+      (bugIndex + 1) +
+      ' of 5<span class="hud-strikes-label"> · Strikes</span></p>' +
+      '<div class="hud-strikes-inline strikes-sqs" aria-label="Strikes">' +
+      strikeSquaresHtml() +
+      "</div></div></div>" +
+      pixelPanel(
+        timeInner,
+        "px-panel--hud px-panel--time" +
+          (timerPaused ? " px-panel--paused" : "")
+      ) +
+      "</div>"
+    );
+  }
+
+  function strikesRow() {
+    return (
+      '<div class="strikes" aria-label="Strikes">' +
+      '<span class="strikes-label">Strikes</span>' +
+      '<div class="strikes-sqs">' +
+      strikeSquaresHtml() +
+      "</div></div>"
+    );
+  }
+
+  function isWideDesktop() {
+    try {
+      return window.matchMedia("(min-width: 900px)").matches;
+    } catch (e) {
+      return false;
+    }
   }
 
   function logoHtml(scale, extraClass) {
@@ -346,7 +427,7 @@
       '<div class="help-modal__card" role="dialog" aria-modal="true" aria-labelledby="help-title">' +
       '<p id="help-title" class="label">How to play</p>' +
       "<p>Dbug is hungry. Read the Python snippet and type exactly what it prints.</p>" +
-      "<p>5 bugs a day. 3 strikes. One timer. Answers are forgiving about spaces and quotes, but case still matters.</p>" +
+      "<p>5 bugs a day. 3 strikes. The timer only counts thinking time (paused after you feed until the next bug). Answers are forgiving about spaces and quotes, but case still matters.</p>" +
       '<button type="button" id="help-close" class="icon-btn help-modal__close">OK</button>' +
       "</div></div>"
     );
@@ -417,13 +498,23 @@
   }
 
   function spriteSlot() {
-    var opts = { fat: phase === "results" };
+    var wide = isWideDesktop();
+    var opts = { wide: wide };
+    if (phase === "results" || wide) {
+      opts.fat = true;
+      opts.frogScale = 8;
+      opts.padScale = wide ? 8 : 7;
+    }
     var inner =
       typeof DbugSprites !== "undefined"
         ? DbugSprites.pondScene(spriteMood(), opts)
         : "";
     return (
-      '<div class="sprite-slot" aria-hidden="true">' + inner + "</div>"
+      '<div class="sprite-slot' +
+      (wide ? " sprite-slot--wide" : "") +
+      '" aria-hidden="true">' +
+      inner +
+      "</div>"
     );
   }
 
@@ -487,23 +578,33 @@
     app.innerHTML = shell(
       hudBar(),
       strikesRow() +
+        '<div class="pond-flow">' +
+        '<div class="pond-ui">' +
         (resumed ? "<p><em>Resumed your run.</em></p>" : "") +
-        '<p class="tagline">· dbug ran this. what came out? ·</p>' +
-        "<p>Tier: " +
+        '<p class="tagline play-tagline">· dbug ran this. what came out? ·</p>' +
+        '<p class="tier-line">Tier: ' +
         escapeHtml(puzzle.tier) +
         "</p>" +
         '<pre id="snippet" class="code-card">' +
         escapeHtml(puzzle.code) +
         "</pre>" +
+        "</div>" +
         spriteSlot() +
+        '<div class="pond-ui pond-ui--answer">' +
+        '<div class="answer-block">' +
         '<label for="answer">Your answer</label>' +
+        '<div class="answer-row">' +
         '<input id="answer" type="text" inputmode="text" enterkeyhint="done" ' +
         'autocomplete="off" autocapitalize="off" autocorrect="off" ' +
         'spellcheck="false" autofocus>' +
         '<button id="submit" type="button">Feed Dbug ▶</button>' +
-        '<p class="tagline">dbug #' +
+        "</div>" +
+        '<p class="enter-hint">press enter to feed</p>' +
+        "</div>" +
+        '<p class="tagline footer-day">dbug #' +
         (dayIndex + 1) +
-        "</p>"
+        "</p>" +
+        "</div></div>"
     );
 
     const input = document.getElementById("answer");
@@ -524,6 +625,9 @@
     const puzzle = puzzles[bugIndex];
     lastGuess = guess;
     lastCorrect = answersMatch(guess, puzzle.answer);
+
+    // Stop thinking time at FEED (covers animation + explanation)
+    pauseThinkingTimer();
 
     if (lastCorrect) {
       marks.push("fed");
@@ -546,6 +650,8 @@
     app.innerHTML = shell(
       hudBar(),
       strikesRow() +
+        '<div class="pond-flow">' +
+        '<div class="pond-ui">' +
         (resumed ? "<p><em>Resumed your run.</em></p>" : "") +
         '<pre id="snippet" class="code-card">' +
         escapeHtml(puzzle.code) +
@@ -562,8 +668,10 @@
         "<p><strong>Why:</strong> " +
         escapeHtml(puzzle.explanation) +
         "</p>" +
+        '<button id="next" type="button">Next bug ▶</button>' +
+        "</div>" +
         spriteSlot() +
-        '<button id="next" type="button">Next bug ▶</button>'
+        "</div>"
     );
 
     document.getElementById("next").addEventListener("click", nextBug);
@@ -583,6 +691,7 @@
     phase = "playing";
     lastGuess = "";
     lastCorrect = false;
+    resumeThinkingTimer();
     saveInProgress();
     render();
   }
@@ -603,9 +712,11 @@
         (dayIndex + 1) +
         "</p>" +
         "</div>",
-      (alreadyPlayed
-        ? "<p><em>Already played today — showing your result.</em></p>"
-        : "") +
+      '<div class="pond-flow">' +
+        '<div class="pond-ui">' +
+        (alreadyPlayed
+          ? "<p><em>Already played today — showing your result.</em></p>"
+          : "") +
         '<p class="label">Bugs eaten</p>' +
         "<h2>" +
         fed +
@@ -613,7 +724,6 @@
         "<p>" +
         markLine +
         "</p>" +
-        spriteSlot() +
         "<p>Time: " +
         formatTime(elapsedSeconds()) +
         " · Streak: " +
@@ -628,7 +738,10 @@
         '<span id="copy-status"></span>' +
         '<p class="tagline">new bugs hatch tomorrow · dbug #' +
         (dayIndex + 2) +
-        "</p>"
+        "</p>" +
+        "</div>" +
+        spriteSlot() +
+        "</div>"
     );
 
     document.getElementById("copy").addEventListener("click", function () {
@@ -678,16 +791,16 @@
   function loadFinishedResult(store) {
     var result = store.lastResult;
     marks = result.marks.slice();
+    thinkingAccumSec = result.time || 0;
+    thinkingSegmentStart = null;
+    timerPaused = true;
     finalElapsedSec = result.time;
     strikes = strikesFromMarks(marks);
     streak = store.streak || 0;
     phase = "results";
     alreadyPlayed = true;
     resumed = false;
-    if (timerInterval) {
-      clearInterval(timerInterval);
-      timerInterval = null;
-    }
+    clearTimerTick();
     render();
   }
 
@@ -701,7 +814,10 @@
     streak = readStorage().streak || 0;
     resumed = true;
     alreadyPlayed = false;
-    startTimer(Number(ip.elapsed) || 0);
+    var saved = Number(ip.elapsed) || 0;
+    var shouldRun =
+      phase === "playing" && ip.timerPaused !== true;
+    startThinkingTimer(saved, shouldRun);
     saveInProgress();
     render();
   }
@@ -716,12 +832,13 @@
     streak = readStorage().streak || 0;
     resumed = false;
     alreadyPlayed = false;
-    startTimer(0);
+    startThinkingTimer(0, true);
     saveInProgress();
     render();
   }
 
   function persistElapsedOnHide() {
+    // Save progress only — do NOT pause thinking time on tab switch.
     if (phase === "playing" || phase === "reveal") {
       saveInProgress();
     }

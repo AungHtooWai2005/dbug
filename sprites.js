@@ -227,9 +227,10 @@
   function dbugOnPad(mood, opts) {
     opts = opts || {};
     mood = mood === "sad" ? "sad" : "happy";
-    var frogScale = opts.fat ? 8 : 6;
-    var padScale = opts.fat ? 7 : 6;
-    var fatCls = opts.fat ? " sprite-stage--fat" : "";
+    var frogScale =
+      opts.frogScale != null ? opts.frogScale : opts.fat ? 8 : 6;
+    var padScale = opts.padScale != null ? opts.padScale : opts.fat ? 7 : 6;
+    var fatCls = opts.fat || frogScale >= 8 ? " sprite-stage--fat" : "";
     return (
       '<div class="sprite-stage sprite-stage--' +
       mood +
@@ -247,8 +248,40 @@
     );
   }
 
+  var CATTAIL = [
+    "..G..",
+    ".GGG.",
+    "..G..",
+    "..G..",
+    ".DGD.",
+    "..D..",
+    "..D..",
+    "..D..",
+  ];
+
+  function cattailSvg(scale) {
+    scale = scale == null ? 4 : scale;
+    return svgFromMap(CATTAIL, scale, "frog", { className: "sprite-cattail" });
+  }
+
+  function cattailsHtml() {
+    return (
+      '<div class="cattails pond-extra" aria-hidden="true">' +
+      '<div class="cattail cattail--left">' +
+      cattailSvg(5) +
+      cattailSvg(4) +
+      cattailSvg(5) +
+      "</div>" +
+      '<div class="cattail cattail--right">' +
+      cattailSvg(5) +
+      cattailSvg(4) +
+      cattailSvg(5) +
+      "</div></div>"
+    );
+  }
+
   /** Drifting beetle silhouettes around the pad (mockup scatter). */
-  function bugSilhouettes() {
+  function bugSilhouettes(wide) {
     var bugs = [
       { x: "6%", y: "18%", s: 3, d: "a", o: "0.55" },
       { x: "22%", y: "58%", s: 4, d: "b", o: "0.65" },
@@ -256,12 +289,23 @@
       { x: "84%", y: "52%", s: 4, d: "d", o: "0.7" },
       { x: "12%", y: "78%", s: 3, d: "e", o: "0.6" },
     ];
+    var extras = [
+      { x: "35%", y: "30%", s: 3, d: "f", o: "0.45" },
+      { x: "48%", y: "70%", s: 4, d: "g", o: "0.55" },
+      { x: "58%", y: "18%", s: 3, d: "h", o: "0.5" },
+      { x: "92%", y: "38%", s: 4, d: "i", o: "0.6" },
+      { x: "40%", y: "48%", s: 3, d: "j", o: "0.4" },
+      { x: "15%", y: "40%", s: 4, d: "k", o: "0.5" },
+    ];
+    var list = wide ? bugs.concat(extras) : bugs;
     var html = '<div class="pond-bugs">';
-    for (var i = 0; i < bugs.length; i++) {
-      var b = bugs[i];
+    for (var i = 0; i < list.length; i++) {
+      var b = list[i];
+      var extraCls = i >= bugs.length ? " pond-extra" : "";
       html +=
         '<div class="pond-bug pond-bug--' +
         b.d +
+        extraCls +
         '" style="left:' +
         b.x +
         ";top:" +
@@ -277,19 +321,32 @@
   }
 
   /** 4px yellow squares + soft glow (SPEC §7). */
-  function firefliesHtml() {
+  function firefliesHtml(wide) {
     var flies = [
       { x: "18%", y: "28%", d: "a" },
       { x: "68%", y: "16%", d: "b" },
       { x: "78%", y: "62%", d: "c" },
       { x: "30%", y: "72%", d: "d" },
     ];
+    var extras = [
+      { x: "8%", y: "42%", d: "e" },
+      { x: "42%", y: "22%", d: "f" },
+      { x: "55%", y: "55%", d: "g" },
+      { x: "88%", y: "28%", d: "h" },
+      { x: "62%", y: "78%", d: "i" },
+      { x: "25%", y: "50%", d: "j" },
+      { x: "95%", y: "70%", d: "k" },
+      { x: "50%", y: "12%", d: "l" },
+    ];
+    var list = wide ? flies.concat(extras) : flies;
     var html = '<div class="pond-fireflies">';
-    for (var i = 0; i < flies.length; i++) {
-      var f = flies[i];
+    for (var i = 0; i < list.length; i++) {
+      var f = list[i];
+      var extraCls = i >= flies.length ? " pond-extra" : "";
       html +=
         '<span class="firefly firefly--' +
         f.d +
+        extraCls +
         '" style="left:' +
         f.x +
         ";top:" +
@@ -303,15 +360,21 @@
   /**
    * Full pond vignette: silhouettes + fireflies + Dbug on pad.
    * @param {'happy'|'sad'} mood
-   * @param {{fat?: boolean}} [opts]
+   * @param {{fat?: boolean, wide?: boolean, frogScale?: number, padScale?: number}} [opts]
    */
   function pondScene(mood, opts) {
+    opts = opts || {};
+    var wide = !!opts.wide;
     return (
       '<div class="pond-life' +
-      (opts && opts.fat ? " pond-life--fat" : "") +
+      (opts.fat || (opts.frogScale && opts.frogScale >= 8)
+        ? " pond-life--fat"
+        : "") +
+      (wide ? " pond-life--wide" : "") +
       '">' +
-      bugSilhouettes() +
-      firefliesHtml() +
+      bugSilhouettes(wide) +
+      firefliesHtml(wide) +
+      (wide ? cattailsHtml() : "") +
       dbugOnPad(mood, opts) +
       "</div>"
     );
@@ -464,13 +527,16 @@
   }
 
   function flashStrike(strikeIndex) {
-    var sq = document.querySelector(
-      '.strikes-sqs [data-strike="' + strikeIndex + '"]'
+    var nodes = document.querySelectorAll(
+      '[data-strike="' + strikeIndex + '"]'
     );
-    if (!sq) return;
-    sq.classList.add("sq--strike-on", "sq--strike-flash");
+    for (var i = 0; i < nodes.length; i++) {
+      nodes[i].classList.add("sq--strike-on", "sq--strike-flash");
+    }
     setTimeout(function () {
-      sq.classList.remove("sq--strike-flash");
+      for (var j = 0; j < nodes.length; j++) {
+        nodes[j].classList.remove("sq--strike-flash");
+      }
     }, 420);
   }
 

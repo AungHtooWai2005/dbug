@@ -16,7 +16,7 @@ A daily browser mini-game: Dbug the frog is hungry. Read a short Python snippet,
   4. Hard (wasp)
   5. Abyss (firefly)
 - **Strikes:** 3 strikes across the whole day's run. A wrong answer = 1 strike, the bug escapes, and you move to the next bug. 3 strikes = run over (the remaining bugs count as escaped).
-- **Timer:** one timer for the whole run, counting up from 0:00. It is shown on screen and in the result.
+- **Timer (thinking time only):** counts up from 0:00 while a snippet is on screen and unanswered. Pauses the moment FEED is pressed and stays paused through the reveal animation/explanation until NEXT BUG shows the next snippet. Does **not** pause on tab switch. Shown on screen (dimmed + pause icon while paused) and in the result / share text as total thinking time.
 - **After every answer**, right or wrong: show the correct output plus a 1–2 sentence explanation, then a NEXT BUG button.
 - **One play per day.** If they already played today, show the results screen instead.
 - **New set at local midnight.** Show a countdown: "new bugs hatch in HH:MM:SS".
