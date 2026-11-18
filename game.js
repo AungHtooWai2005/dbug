@@ -1588,12 +1588,17 @@
       sceneOpts.padScale = fat ? rs.padFat : rs.padNorm;
     } else if (opts.fat != null) {
       sceneOpts.fat = !!opts.fat;
-      sceneOpts.frogScale = opts.fat ? (wide ? 10 : 8) : wide ? 7 : 6;
-      sceneOpts.padScale = opts.fat ? (wide ? 9 : 7) : wide ? 7 : 6;
+      sceneOpts.frogScale = opts.fat ? (wide ? 10 : 8) : wide ? 7 : 5;
+      sceneOpts.padScale = opts.fat ? (wide ? 9 : 7) : wide ? 7 : 5;
     } else if (wide) {
       sceneOpts.fat = true;
       sceneOpts.frogScale = 8;
       sceneOpts.padScale = 8;
+    } else {
+      /* Phone in-game: compact 5× frog */
+      sceneOpts.fat = false;
+      sceneOpts.frogScale = 5;
+      sceneOpts.padScale = 5;
     }
     var inner =
       typeof DbugSprites !== "undefined"
@@ -2267,6 +2272,28 @@
     submit.addEventListener("click", onSubmit);
     input.addEventListener("keydown", function (e) {
       if (e.key === "Enter") onSubmit();
+    });
+    input.addEventListener("focus", function () {
+      setTimeout(function () {
+        try {
+          input.scrollIntoView({
+            block: "center",
+            inline: "nearest",
+            behavior: "smooth",
+          });
+        } catch (err) {
+          input.scrollIntoView(true);
+        }
+        if (submit) {
+          try {
+            submit.scrollIntoView({
+              block: "nearest",
+              inline: "nearest",
+              behavior: "smooth",
+            });
+          } catch (err2) {}
+        }
+      }, 320);
     });
     input.focus();
   }

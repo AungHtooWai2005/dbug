@@ -326,7 +326,10 @@ Start-screen props (SVG rects, whole-number scale): pine 9×13 (`D` = layer colo
 - Respect `prefers-reduced-motion`: no movement; fireflies may still glow softly
 
 ## 8. Mobile Requirements (must-haves)
-- `<meta name="viewport" content="width=device-width, initial-scale=1">`
+- `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">` + `env(safe-area-inset-*)`; prefer `100dvh`
+- Phones (≤599px): edge-to-edge (no card frame). Start decor `position: fixed; inset: 0; overflow: hidden`
+- HUD: progress squares only under “BUG n OF 5”; separate STRIKES row (no duplicate strike squares on mobile)
+- In-game frog 5×; fauna mid-pond only. Answer focus keeps FEED above the iOS keyboard
 - Answer input: `font-size: 16px` or larger (stops iPhone auto-zoom), plus `autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"`
 - Tap targets of at least 44px. The layout is a single column and works from 360px wide.
 - Code never scrolls sideways (the content rules guarantee this)

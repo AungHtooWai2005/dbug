@@ -1065,13 +1065,14 @@
    * All silhouettes (#03100c) except firefly glow (Y).
    */
   function ambientBugsHtml(wide) {
+    /* y kept in mid-pond band so masks + layout keep bugs off HUD/code/input */
     var mobile = [
-      { kind: "moth", x: "8%", y: "16%", s: 2, o: 0.5 },
-      { kind: "dragonfly", x: "78%", y: "20%", s: 2, o: 0.55 },
-      { kind: "strider", x: "20%", y: "88%", s: 2, o: 0.45 },
-      { kind: "ant", x: "70%", y: "90%", s: 2, o: 0.5 },
-      { kind: "beetle", x: "88%", y: "58%", s: 3, o: 0.6 },
-      { kind: "firefly", x: "42%", y: "24%", s: 3, o: 0.7 },
+      { kind: "moth", x: "10%", y: "36%", s: 2, o: 0.5 },
+      { kind: "dragonfly", x: "82%", y: "32%", s: 2, o: 0.55 },
+      { kind: "strider", x: "18%", y: "58%", s: 2, o: 0.45 },
+      { kind: "ant", x: "72%", y: "54%", s: 2, o: 0.5 },
+      { kind: "beetle", x: "88%", y: "44%", s: 3, o: 0.6 },
+      { kind: "firefly", x: "40%", y: "40%", s: 3, o: 0.7 },
     ];
     var desktop = [
       { kind: "moth", x: "28%", y: "12%", s: 2, o: 0.45, extra: true },
@@ -1096,7 +1097,7 @@
         extra: !!b.extra,
       });
     }
-    html += gnatCluster({ x: "58%", y: "62%", n: 5 });
+    html += gnatCluster({ x: "58%", y: "48%", n: 5 });
     if (wide) {
       html += gnatCluster({ x: "22%", y: "36%", n: 4, extra: true });
       html += gnatCluster({ x: "80%", y: "72%", n: 6, extra: true });
@@ -1109,11 +1110,11 @@
   function tierBugHtml(tier) {
     var kind = bugKindForTier(tier || "easy");
     var spots = [
-      { x: "78%", y: "18%" },
-      { x: "18%", y: "14%" },
+      { x: "78%", y: "34%" },
+      { x: "16%", y: "38%" },
       { x: "88%", y: "42%" },
-      { x: "64%", y: "12%" },
-      { x: "32%", y: "22%" },
+      { x: "64%", y: "36%" },
+      { x: "32%", y: "40%" },
     ];
     var spot = spots[Math.floor(Math.random() * spots.length)];
     return bugEntity(kind, {
